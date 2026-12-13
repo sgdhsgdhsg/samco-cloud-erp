@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block crumb %}Users & Roles{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>👥 User Management</h1><p>Control access with role-based permissions</p></div>
+  <button class="btn btn-primary" onclick="openModal('uModal')"><svg><use href="#i-plus"/></svg>New User</button>
+</div>
+
+<div class="stats">
+  <div class="stat">
+    <div class="ico"><svg><use href="#i-users"/></svg></div>
+    <div class="num mono">{{ users|length }}</div>
+    <div class="lbl">Total Users</div>
+  </div>
+  <div class="stat">
+    <div class="ico" style="color:#ef4444"><svg><use href="#i-users"/></svg></div>
+    <div class="num mono">{{ users|selectattr('role','equalto','admin')|list|length }}</div>
+    <div class="lbl">Admins</div>
+  </div>
+  <div class="stat">
+    <div class="ico" style="color:#f59e0b"><svg><use href="#i-users"/></svg></div>
+    <div class="num mono">{{ users|selectattr('role','equalto','manager')|list|length }}</div>
+    <div class="lbl">Managers</div>
+  </div>
+  <div class="stat">
+    <div class="ico" style="color:#10b981"><svg><use href="#i-users"/></svg></div>
+    <div class="num mono">{{ users|selectattr('role','equalto','viewer')|list|length }}</div>
+    <div class="lbl">Viewers</div>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-head"><h3>All Users</h3><div class="grow"></div>
+    <div class="search"><svg><use href="#i-search"/></svg><input data-search placeholder="Filter users..."></div></div>
+  <table data-searchable>
+    <thead><tr><th>User</th><th>Full Name</th><th>Role</th><th>Division</th><th>Created</th><th style="text-align:right">Actions</th></tr></thead>
+    <tbody>
+    {% for u in users %}
+    <tr>
+      <td>
+        <div style="display:flex;align-items:center;gap:12px">
+          <div class="avatar" style="width:36px;height:36px;font-size:14px">{{ u.username[:1]|upper }}</div>
+          <div>
+            <div class="cell-title">{{ u.username }}</div>
+            <div class="cell-sub mono">{{ u.email or '-' }}</div>
+          </div>
+        </div>
+      </td>
+      <td class="cell-title">{{ u.full_name or '-' }}</td>
+      <td>
+        {% if u.role == 'admin' %}<span class="tag" style="color:#ef4444;border-color:rgba(239,68,68,.3);background:rgba(239,68,68,.1)">👑 Admin</span>
+        {% elif u.role == 'manager' %}<span class="tag" style="color:#f59e0b;border-color:rgba(245,158,11,.3);background:rgba(245,158,11,.1)">📊 Manager</span>
+        {% elif u.role == 'user' %}<span class="tag" style="color:#06b6d4;border-color:rgba(6,182,212,.3);background:rgba(6,182,212,.1)">👤 User</span>
+        {% else %}<span class="tag">👁️ Viewer</span>{% endif %}
+      </td>
+      <td>{{ u.division.name if u.division else '-' }}</td>
+      <td class="cell-sub">{{ u.created_at.strftime('%d %b %Y') if u.created_at else '-' }}</td>
+      <td><div class="row-actions">
+        <button class="icon-btn" onclick="editUser({{u.id}},'{{u.username}}','{{u.full_name}}','{{u.role}}',{{u.division_id or 'null'}})" title="Edit"><svg><use href="#i-edit"/></svg></button>
+        <button class="icon-btn" style="color:var(--bad)" onclick="confirmDel('{{u.username}}','{{ url_for('users.delete',uid=u.id) }}')" title="Delete"><svg><use href="#i-trash"/></svg></button>
+      </div></td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- Add User Modal -->
+<div class="modal" id="uModal"><div class="veil" onclick="closeModal('uModal')"></div><div class="box">
+  <div class="m-head"><h3>New User</h3><button class="icon-btn" onclick="closeModal('uModal')"><svg><use href="#i-close"/></svg></button></div>
+  <form method="post" action="{{ url_for('users.create') }}">
+  <div class="m-body">
+    <div class="grid-2">
+      <div class="field"><label>Username *</label><input name="username" required placeholder="e.g. john.doe"></div>
+      <div class="field"><label>Full Name</label><input name="full_name" placeholder="John Doe"></div>
+    </div>
+    <div class="grid-2">
+      <div class="field"><label>Password *</label><input name="password" type="password" required minlength="6"></div>
+      <div class="field"><label>Role *</label>
+        <select name="role" required>
+          <option value="admin">👑 Admin (Full Access)</option>
+          <option value="manager">📊 Manager (Division Access)</option>
+          <option value="user">👤 User (Limited Access)</option>
+          <option value="viewer">👁️ Viewer (Read Only)</option>
+        </select>
+      </div>
+    </div>
+    <div class="field"><label>Division *</label>
+      <select name="division_id" required>
+        {% for d in divisions %}<option value="{{d.id}}">{{d.name}}</option>{% endfor %}
+      </select>
+    </div>
+  </div>
+  <div class="m-foot">
+    <button type="button" class="btn btn-ghost" onclick="closeModal('uModal')">Cancel</button>
+    <button class="btn btn-primary">Create User</button>
+  </div>
+  </form>
+</div></div>
+
+<!-- Edit User Modal -->
+<div class="modal" id="editModal"><div class="veil" onclick="closeModal('editModal')"></div><div class="box">
+  <div class="m-head"><h3>Edit User</h3><button class="icon-btn" onclick="closeModal('editModal')"><svg><use href="#i-close"/></svg></button></div>
+  <form method="post" id="editForm">
+  <div class="m-body">
+    <div class="field"><label>Username</label><input id="e_username" disabled style="opacity:0.6"></div>
+    <div class="grid-2">
+      <div class="field"><label>Full Name</label><input name="full_name" id="e_name"></div>
+      <div class="field"><label>New Password (leave blank to keep)</label><input name="password" type="password" placeholder="••••••"></div>
+    </div>
+    <div class="grid-2">
+      <div class="field"><label>Role</label>
+        <select name="role" id="e_role">
+          <option value="admin">👑 Admin</option>
+          <option value="manager">📊 Manager</option>
+          <option value="user">👤 User</option>
+          <option value="viewer">👁️ Viewer</option>
+        </select>
+      </div>
+      <div class="field"><label>Division</label>
+        <select name="division_id" id="e_div">
+          {% for d in divisions %}<option value="{{d.id}}">{{d.name}}</option>{% endfor %}
+        </select>
+      </div>
+    </div>
+  </div>
+  <div class="m-foot">
+    <button type="button" class="btn btn-ghost" onclick="closeModal('editModal')">Cancel</button>
+    <button class="btn btn-primary">Save Changes</button>
+  </div>
+  </form>
+</div></div>
+
+<script>
+function editUser(id, username, name, role, divId) {
+  document.getElementById('editForm').action = '/users/update/' + id;
+  document.getElementById('e_username').value = username;
+  document.getElementById('e_name').value = name;
+  document.getElementById('e_role').value = role;
+  if (divId) document.getElementById('e_div').value = divId;
+  openModal('editModal');
+}
+</script>
+{% endblock %}

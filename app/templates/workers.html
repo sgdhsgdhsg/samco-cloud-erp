@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block crumb %}Workers{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>👷 Workforce</h1><p>Team members by division</p></div>
+  <button class="btn btn-primary" onclick="openModal('wModal')"><svg><use href="#i-plus"/></svg>Add Worker</button></div>
+<div class="panel"><div class="panel-head"><h3>All Workers</h3><div class="grow"></div>
+  <div class="search"><svg><use href="#i-search"/></svg><input data-search placeholder="Filter..."></div></div>
+  <table data-searchable><thead><tr><th>Worker</th><th>Role</th><th>Division</th><th>Phone</th><th>Joined</th><th style="text-align:right">Actions</th></tr></thead>
+  <tbody>{% for w,d in rows %}<tr>
+    <td><div class="cell-title">{{ w.name }}</div></td><td><span class="tag">{{ w.role or '-' }}</span></td>
+    <td>{{ d.name }}</td><td class="mono cell-sub">{{ w.phone or '-' }}</td>
+    <td class="cell-sub">{{ w.joined_at.strftime('%d %b %Y') }}</td>
+    <td><div class="row-actions"><button class="icon-btn" style="color:var(--bad)" onclick="confirmDel('{{w.name}}','{{ url_for('workers.delete',wid=w.id) }}')"><svg><use href="#i-trash"/></svg></button></div></td>
+  </tr>{% else %}<tr><td colspan="6"><div class="empty">No workers.</div></td></tr>{% endfor %}</tbody></table></div>
+<div class="modal" id="wModal"><div class="veil" onclick="closeModal('wModal')"></div><div class="box">
+  <div class="m-head"><h3>New Worker</h3><button class="icon-btn" onclick="closeModal('wModal')"><svg><use href="#i-close"/></svg></button></div>
+  <form method="post" action="{{ url_for('workers.create') }}"><div class="m-body">
+    <div class="grid-2"><div class="field"><label>Name</label><input name="name" required></div>
+    <div class="field"><label>Role</label><input name="role"></div></div>
+    <div class="grid-2"><div class="field"><label>Phone</label><input name="phone"></div>
+    <div class="field"><label>Division</label><select name="division_id">{% for d in divisions %}<option value="{{d.id}}">{{d.name}}</option>{% endfor %}</select></div></div>
+  </div><div class="m-foot"><button type="button" class="btn btn-ghost" onclick="closeModal('wModal')">Cancel</button><button class="btn btn-primary">Add</button></div></form>
+</div></div>
+{% endblock %}

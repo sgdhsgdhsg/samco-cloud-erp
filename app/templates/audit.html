@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block crumb %}Audit Log{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>📋 Audit Trail</h1><p>Complete history of all system actions</p></div>
+</div>
+<div class="stats">
+  <div class="stat"><div class="ico"><svg><use href="#i-chart"/></svg></div><div class="num mono">{{ pagination.total }}</div><div class="lbl">Total Events</div></div>
+  <div class="stat"><div class="ico"><svg><use href="#i-users"/></svg></div><div class="num mono">{{ pagination.items|selectattr('user_id')|list|length }}</div><div class="lbl">Active Users</div></div>
+</div>
+<div class="panel">
+  <div class="panel-head"><h3>Recent Activity</h3></div>
+  <table>
+    <thead><tr><th>Time</th><th>User</th><th>Action</th><th>Entity</th><th>Details</th><th>IP</th></tr></thead>
+    <tbody>
+    {% for entry in pagination.items %}
+    <tr>
+      <td class="cell-sub mono">{{ entry.timestamp.strftime('%d %b %Y %H:%M') }}</td>
+      <td class="cell-title">{{ entry.user.username if entry.user else 'System' }}</td>
+      <td><span class="tag ok">{{ entry.action }}</span></td>
+      <td>{{ entry.entity or '-' }}</td>
+      <td class="cell-sub" style="max-width:300px;overflow:hidden;text-overflow:ellipsis">{{ entry.details or '-' }}</td>
+      <td class="mono cell-sub">{{ entry.ip_address or '-' }}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% if pagination.pages > 1 %}
+  <div style="padding:16px 20px;display:flex;gap:8px;justify-content:center">
+    {% if pagination.has_prev %}<a class="btn btn-ghost btn-sm" href="?page={{ pagination.prev_num }}">← Prev</a>{% endif %}
+    <span class="pill">Page {{ pagination.page }} of {{ pagination.pages }}</span>
+    {% if pagination.has_next %}<a class="btn btn-ghost btn-sm" href="?page={{ pagination.next_num }}">Next →</a>{% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

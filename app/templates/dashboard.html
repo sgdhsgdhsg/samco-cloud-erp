@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block page_title %}🌐 SAMCO Group — All Divisions{% endblock %}
+
+{% block content %}
+<div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+    <div class="bg-white p-6 rounded-lg shadow-sm border-l-4 border-blue-500">
+        <h3 class="text-gray-500 text-sm font-medium">Total Divisions</h3>
+        <p class="text-3xl font-bold text-gray-800">{{ divisions|length }}</p>
+    </div>
+    <div class="bg-white p-6 rounded-lg shadow-sm border-l-4 border-green-500">
+        <h3 class="text-gray-500 text-sm font-medium">System Status</h3>
+        <p class="text-3xl font-bold text-green-600">Online</p>
+    </div>
+    <div class="bg-white p-6 rounded-lg shadow-sm border-l-4 border-purple-500">
+        <h3 class="text-gray-500 text-sm font-medium">Database</h3>
+        <p class="text-3xl font-bold text-gray-800">PostgreSQL</p>
+    </div>
+</div>
+
+<div class="bg-white rounded-lg shadow-sm overflow-hidden">
+    <div class="px-6 py-4 border-b border-gray-200">
+        <h3 class="text-lg font-semibold text-gray-800">🏢 Division Live Status</h3>
+    </div>
+    <table class="min-w-full divide-y divide-gray-200">
+        <thead class="bg-gray-50">
+            <tr>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Division</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Code</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+            </tr>
+        </thead>
+        <tbody class="bg-white divide-y divide-gray-200">
+            {% for div in divisions %}
+            <tr>
+                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{{ div.name }}</td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ div.code }}</td>
+                <td class="px-6 py-4 whitespace-nowrap">
+                    <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">
+                        🟢 Active
+                    </span>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

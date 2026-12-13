@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SAMCO Cloud ERP</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static',filename='css/design-system.css') }}">
+</head>
+<body>
+<svg style="display:none">
+<symbol id="i-grid" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+<symbol id="i-box" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8V16a2 2 0 0 1-1 1.73l-7 4a2 2 0 0 1-2 0l-7-4A2 2 0 0 1 3 16V8a2 2 0 0 1 1-1.73l7-4a2 2 0 0 1 2 0l7 4A2 2 0 0 1 21 8z"/><path d="m3.3 7 8.7 5 8.7-5M12 22V12"/></symbol>
+<symbol id="i-cube" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5M2 12l10 5 10-5"/></symbol>
+<symbol id="i-truck" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 3h15v13H1zM16 8h4l3 3v5h-7"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></symbol>
+<symbol id="i-users" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+<symbol id="i-chart" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 14 3-3 4 4 5-6"/></symbol>
+<symbol id="i-out" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-edit" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4z"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+<symbol id="i-transfer" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10h14l-4-4M17 14H3l4 4"/></symbol>
+<symbol id="i-cart" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></symbol>
+</svg>
+
+<div class="shell">
+  <aside class="sidebar">
+    <div class="brand"><div class="brand-mark">S</div><div class="brand-name">SAMCO <span>v4</span></div></div>
+    <nav class="nav">
+      <div class="nav-label">Main</div>
+      <a class="nav-item {{ 'active' if nav=='dash' }}" href="{{ url_for('dashboard') }}"><svg><use href="#i-grid"/></svg>Dashboard</a>
+      <a class="nav-item {{ 'active' if nav=='products' }}" href="{{ url_for('products.list') }}"><svg><use href="#i-cube"/></svg>Products<span class="badge">{{ product_count or 0 }}</span></a>
+      <a class="nav-item {{ 'active' if nav=='inventory' }}" href="{{ url_for('inventory.list') }}"><svg><use href="#i-box"/></svg>Inventory</a>
+      <div class="nav-label">Operations</div>
+      <a class="nav-item {{ 'active' if nav=='transfers' }}" href="{{ url_for('transfers.list') }}"><svg><use href="#i-transfer"/></svg>Transfers<span class="badge">{{ transfer_count or 0 }}</span></a>
+      <a class="nav-item {{ 'active' if nav=='purchases' }}" href="{{ url_for('purchases.list') }}"><svg><use href="#i-cart"/></svg>Purchases<span class="badge">{{ purchase_count or 0 }}</span></a>
+      <a class="nav-item {{ 'active' if nav=='sales' }}" href="{{ url_for('sales.list') }}"><svg><use href="#i-chart"/></svg>Sales<span class="badge">{{ sale_count or 0 }}</span></a>
+      <div class="nav-label">People</div>
+      <a class="nav-item {{ 'active' if nav=='suppliers' }}" href="{{ url_for('suppliers.list') }}"><svg><use href="#i-truck"/></svg>Suppliers<span class="badge">{{ supplier_count or 0 }}</span></a>
+      <a class="nav-item {{ 'active' if nav=='workers' }}" href="{{ url_for('workers.list') }}"><svg><use href="#i-users"/></svg>Workers<span class="badge">{{ worker_count or 0 }}</span></a>
+    </nav>
+    <div class="side-foot">
+      <div class="side-user">
+        <div class="avatar">{{ (user or 'U')[:1]|upper }}</div>
+        <div class="meta"><b>{{ user }}</b><br><small>{{ session.get('division','-') }} - {{ session.get('role','user') }}</small></div>
+      </div>
+      <a class="logout" href="{{ url_for('logout') }}"><svg style="width:16px;height:16px;stroke:currentColor;fill:none"><use href="#i-out"/></svg>Logout</a>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="crumb">SAMCO Cloud / <b>{% block crumb %}Dashboard{% endblock %}</b></div>
+      <div class="spacer"></div>
+      <span class="pill"><span class="dot"></span>Live</span>
+      <button class="icon-btn" id="themeBtn" onclick="toggleTheme()" title="Toggle theme"></button>
+    </header>
+    <main class="content">{% block content %}{% endblock %}</main>
+  </div>
+</div>
+
+<div class="toasts" id="toasts"></div>
+{% with msgs=get_flashed_messages(with_categories=true) %}
+  {% for c,m in msgs %}<script>toast('{{ m }}','{{ 'ok' if c!='error' else 'bad' }}');</script>{% endfor %}
+{% endwith %}
+<script src="{{ url_for('static',filename='js/app.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block crumb %}Transfers{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>🔄 Stock Transfers</h1><p>Move inventory between divisions</p></div>
+  <button class="btn btn-primary" onclick="openModal('tModal')"><svg><use href="#i-plus"/></svg>New Transfer</button></div>
+<div class="stats">
+  <div class="stat"><div class="ico"><svg><use href="#i-transfer"/></svg></div><div class="num mono">{{ transfers|length }}</div><div class="lbl">Total Transfers</div></div>
+  <div class="stat"><div class="ico"><svg><use href="#i-box"/></svg></div><div class="num mono">{{ transfers|sum(attribute='quantity') }}</div><div class="lbl">Units Moved</div></div>
+</div>
+<div class="panel"><div class="panel-head"><h3>Transfer History</h3><div class="grow"></div>
+  <div class="search"><svg><use href="#i-search"/></svg><input data-search placeholder="Filter..."></div></div>
+  <table data-searchable><thead><tr><th>Date</th><th>From</th><th>To</th><th>Product</th><th>Qty</th><th>Status</th></tr></thead>
+  <tbody>{% for t in transfers %}<tr>
+    <td class="cell-sub">{{ t.created_at.strftime('%d %b %Y %H:%M') }}</td>
+    <td><span class="tag">{{ t.from_division.name }}</span></td>
+    <td><span class="tag ok">{{ t.to_division.name }}</span></td>
+    <td class="cell-title">{{ t.product.name }}</td>
+    <td class="mono cell-title">{{ t.quantity }}</td>
+    <td><span class="tag ok">Completed</span></td>
+  </tr>{% else %}<tr><td colspan="6"><div class="empty">No transfers yet.</div></td></tr>{% endfor %}</tbody></table></div>
+<div class="modal" id="tModal"><div class="veil" onclick="closeModal('tModal')"></div><div class="box">
+  <div class="m-head"><h3>New Transfer</h3><button class="icon-btn" onclick="closeModal('tModal')"><svg><use href="#i-close"/></svg></button></div>
+  <form method="post" action="{{ url_for('transfers.create') }}"><div class="m-body">
+    <div class="grid-2"><div class="field"><label>From Division</label><select name="from_division_id">{% for d in divisions %}<option value="{{d.id}}">{{d.name}}</option>{% endfor %}</select></div>
+    <div class="field"><label>To Division</label><select name="to_division_id">{% for d in divisions %}<option value="{{d.id}}">{{d.name}}</option>{% endfor %}</select></div></div>
+    <div class="field"><label>Product</label><select name="product_id">{% for p in products %}<option value="{{p.id}}">{{p.name}} ({{p.sku}})</option>{% endfor %}</select></div>
+    <div class="field"><label>Quantity</label><input name="quantity" type="number" min="1" required></div>
+    <div class="field"><label>Notes (optional)</label><textarea name="notes" rows="3"></textarea></div>
+  </div><div class="m-foot"><button type="button" class="btn btn-ghost" onclick="closeModal('tModal')">Cancel</button><button class="btn btn-primary">Transfer Stock</button></div></form>
+</div></div>
+{% endblock %}

@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block crumb %}Products{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>📦 Product Catalog</h1><p>Manage SKUs across all divisions</p></div>
+  <div class="head-actions">
+    <button class="btn btn-primary" onclick="openModal('addModal')"><svg><use href="#i-plus"/></svg>New Product</button>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-head">
+    <h3>All Products</h3><div class="grow"></div>
+    <div class="search"><svg><use href="#i-search"/></svg><input data-search placeholder="Search name or SKU…"></div>
+  </div>
+  <table data-searchable>
+    <thead><tr><th>Product</th><th>Category</th><th>Division</th><th>Unit Price</th><th style="text-align:right">Actions</th></tr></thead>
+    <tbody>
+    {% for p in products %}
+      <tr>
+        <td><div class="cell-title">{{ p.name }}</div><div class="cell-sub mono">{{ p.sku }}</div></td>
+        <td><span class="tag">{{ p.category or '—' }}</span></td>
+        <td>{{ p.division.name }}</td>
+        <td class="mono">৳ {{ '%.2f'|format(p.unit_price) }}</td>
+        <td><div class="row-actions">
+          <button class="icon-btn" onclick="editProduct({{p.id}},'{{p.sku}}','{{p.name}}','{{p.category}}',{{p.unit_price}},{{p.division_id}})" title="Edit"><svg><use href="#i-edit"/></svg></button>
+          <button class="icon-btn" style="color:var(--bad)" onclick="confirmDel('{{p.name}}','{{ url_for('products.delete',pid=p.id) }}')" title="Delete"><svg><use href="#i-trash"/></svg></button>
+        </div></td>
+      </tr>
+    {% else %}
+      <tr><td colspan="5"><div class="empty"><svg><use href="#i-cube"/></svg><p>No products yet. Add your first one.</p></div></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- Add modal -->
+<div class="modal" id="addModal"><div class="veil" onclick="closeModal('addModal')"></div>
+  <div class="box">
+    <div class="m-head"><h3>New Product</h3><button class="icon-btn" onclick="closeModal('addModal')"><svg><use href="#i-close"/></svg></button></div>
+    <form method="post" action="{{ url_for('products.create') }}">
+    <div class="m-body">
+      <div class="grid-2"><div class="field"><label>SKU</label><input name="sku" required placeholder="e.g. WH-001"></div>
+      <div class="field"><label>Division</label><select name="division_id">{% for d in divisions %}<option value="{{d.id}}">{{d.name}}</option>{% endfor %}</select></div></div>
+      <div class="field"><label>Product Name</label><input name="name" required></div>
+      <div class="grid-2"><div class="field"><label>Category</label><input name="category"></div>
+      <div class="field"><label>Unit Price (৳)</label><input name="unit_price" type="number" step="0.01" value="0"></div></div>
+      <div class="grid-2"><div class="field"><label>Opening Stock</label><input name="qty" type="number" value="0"></div>
+      <div class="field"><label>Location</label><input name="location" value="Main Rack"></div></div>
+    </div>
+    <div class="m-foot"><button type="button" class="btn btn-ghost" onclick="closeModal('addModal')">Cancel</button>
+      <button class="btn btn-primary">Create Product</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- Edit modal -->
+<div class="modal" id="editModal"><div class="veil" onclick="closeModal('editModal')"></div>
+  <div class="box">
+    <div class="m-head"><h3>Edit Product</h3><button class="icon-btn" onclick="closeModal('editModal')"><svg><use href="#i-close"/></svg></button></div>
+    <form method="post" id="editForm">
+    <div class="m-body">
+      <div class="grid-2"><div class="field"><label>SKU</label><input name="sku" id="e_sku" required></div>
+      <div class="field"><label>Division</label><select name="division_id" id="e_div">{% for d in divisions %}<option value="{{d.id}}">{{d.name}}</option>{% endfor %}</select></div></div>
+      <div class="field"><label>Product Name</label><input name="name" id="e_name" required></div>
+      <div class="grid-2"><div class="field"><label>Category</label><input name="category" id="e_cat"></div>
+      <div class="field"><label>Unit Price (৳)</label><input name="unit_price" id="e_price" type="number" step="0.01"></div></div>
+    </div>
+    <div class="m-foot"><button type="button" class="btn btn-ghost" onclick="closeModal('editModal')">Cancel</button>
+      <button class="btn btn-primary">Save Changes</button></div>
+    </form>
+  </div>
+</div>
+<script>
+function editProduct(id,sku,name,cat,price,div){
+  document.getElementById('editForm').action='/products/update/'+id;
+  e_sku.value=sku; e_name.value=name; e_cat.value=cat; e_price.value=price; e_div.value=div;
+  openModal('editModal');
+}
+</script>
+{% endblock %}

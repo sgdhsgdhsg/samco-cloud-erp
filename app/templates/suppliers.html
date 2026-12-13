@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block crumb %}Suppliers{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>🚚 Supplier Directory</h1><p>Vendors & partners</p></div>
+  <button class="btn btn-primary" onclick="openModal('sModal')"><svg><use href="#i-plus"/></svg>Add Supplier</button></div>
+<div class="panel"><div class="panel-head"><h3>All Suppliers</h3><div class="grow"></div>
+  <div class="search"><svg><use href="#i-search"/></svg><input data-search placeholder="Filter..."></div></div>
+  <table data-searchable><thead><tr><th>Supplier</th><th>Category</th><th>Division</th><th>Contact</th><th style="text-align:right">Actions</th></tr></thead>
+  <tbody>{% for s,d in rows %}<tr>
+    <td><div class="cell-title">{{ s.name }}</div><div class="cell-sub">{{ s.email or '-' }}</div></td>
+    <td><span class="tag">{{ s.category or '-' }}</span></td><td>{{ d.name }}</td>
+    <td class="mono cell-sub">{{ s.contact or '-' }}</td>
+    <td><div class="row-actions"><button class="icon-btn" style="color:var(--bad)" onclick="confirmDel('{{s.name}}','{{ url_for('suppliers.delete',sid=s.id) }}')"><svg><use href="#i-trash"/></svg></button></div></td>
+  </tr>{% else %}<tr><td colspan="5"><div class="empty">No suppliers.</div></td></tr>{% endfor %}</tbody></table></div>
+<div class="modal" id="sModal"><div class="veil" onclick="closeModal('sModal')"></div><div class="box">
+  <div class="m-head"><h3>New Supplier</h3><button class="icon-btn" onclick="closeModal('sModal')"><svg><use href="#i-close"/></svg></button></div>
+  <form method="post" action="{{ url_for('suppliers.create') }}"><div class="m-body">
+    <div class="field"><label>Name</label><input name="name" required></div>
+    <div class="grid-2"><div class="field"><label>Category</label><input name="category"></div>
+    <div class="field"><label>Division</label><select name="division_id">{% for d in divisions %}<option value="{{d.id}}">{{d.name}}</option>{% endfor %}</select></div></div>
+    <div class="grid-2"><div class="field"><label>Contact</label><input name="contact"></div>
+    <div class="field"><label>Email</label><input name="email" type="email"></div></div>
+  </div><div class="m-foot"><button type="button" class="btn btn-ghost" onclick="closeModal('sModal')">Cancel</button><button class="btn btn-primary">Add</button></div></form>
+</div></div>
+{% endblock %}

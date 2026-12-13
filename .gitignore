@@ -1,6 +1,30 @@
+# Secrets
+.env
+*.env.local
+
+# Virtual Environment
+venv/
+env/
+ENV/
+
+# Python
 __pycache__/
-*.pyc
-staticfiles/
+*.py[cod]
+*.so
+.Python
+
+# IDE
+.vscode/
+.idea/
+
+# OS
 .DS_Store
-cloudflared
-cf.tgz
+Thumbs.db
+
+# Database
+*.db
+*.sqlite
+
+# Logs
+*.log
+/tmp/

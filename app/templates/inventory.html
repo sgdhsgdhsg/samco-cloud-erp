@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block crumb %}Inventory{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>📊 Stock Overview</h1><p>Real-time inventory across divisions</p></div>
+  <a class="btn btn-ghost" href="{{ url_for('products.list') }}"><svg><use href="#i-cube"/></svg>Manage Products</a>
+</div>
+
+<div class="stats">
+  <div class="stat"><div class="ico"><svg><use href="#i-box"/></svg></div><div class="num mono">{{ total }}</div><div class="lbl">Total Units</div></div>
+  <div class="stat"><div class="ico"><svg><use href="#i-cube"/></svg></div><div class="num mono">{{ rows|length }}</div><div class="lbl">Active SKUs</div></div>
+  <div class="stat"><div class="ico" style="color:var(--bad)"><svg><use href="#i-chart"/></svg></div><div class="num mono" style="color:var(--bad)">{{ low }}</div><div class="lbl">Out / Low Stock</div></div>
+</div>
+
+<div class="panel">
+  <div class="panel-head"><h3>Stock Levels</h3><div class="grow"></div>
+    <div class="search"><svg><use href="#i-search"/></svg><input data-search placeholder="Filter…"></div></div>
+  <table data-searchable>
+    <thead><tr><th>Product</th><th>Division</th><th>Location</th><th>Quantity</th><th>Status</th><th style="text-align:right">Adjust</th></tr></thead>
+    <tbody>
+    {% for inv,p,d in rows %}
+      <tr>
+        <td><div class="cell-title">{{ p.name }}</div><div class="cell-sub mono">{{ p.sku }}</div></td>
+        <td><span class="tag">{{ d.name }}</span></td>
+        <td class="cell-sub">{{ inv.location }}</td>
+        <td class="mono cell-title">{{ inv.quantity }}</td>
+        <td>{% if inv.quantity<=0 %}<span class="tag bad">Out of stock</span>
+            {% elif inv.quantity<50 %}<span class="tag warn">Low</span>
+            {% else %}<span class="tag ok">Healthy</span>{% endif %}</td>
+        <td><div class="row-actions">
+          <form method="post" action="{{ url_for('inventory.adjust',iid=inv.id) }}" style="display:flex;gap:6px">
+            <input type="hidden" name="delta" value="-1"><button class="btn btn-ghost btn-sm">−</button></form>
+          <form method="post" action="{{ url_for('inventory.adjust',iid=inv.id) }}" style="display:flex;gap:6px">
+            <input type="hidden" name="delta" value="10"><button class="btn btn-primary btn-sm">+10</button></form>
+        </div></td>
+      </tr>
+    {% else %}<tr><td colspan="6"><div class="empty">No stock records.</div></td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
