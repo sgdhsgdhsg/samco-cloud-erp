@@ -6,6 +6,50 @@ from flask import render_template, request, redirect, url_for, session, flash, j
 app = create_app()
 app.secret_key = os.environ.get('SECRET_KEY', 'samco_super_secret_key_2026')
 
+def init_database():
+    with app.app_context():
+        db.create_all()
+        # Divisions
+        for code, name in [('WH','Warehouse'),('PL','Plastic'),('PW','Powder'),('CS','Cosmetic'),('MD','Media')]:
+            if not Division.query.filter_by(code=code).first():
+                db.session.add(Division(code=code, name=name))
+        db.session.commit()
+        wh = Division.query.filter_by(code='WH').first()
+        # Admin
+        if not User.query.filter_by(username='admin').first():
+            a = User(username='admin', full_name='System Admin', role='admin', division_id=wh.id)
+            a.set_password('admin123'); db.session.add(a)
+        # Users
+        for uname, full, role, dc, pwd in [
+            ('manager_wh','Rahim Uddin','manager','WH','samco@2026'),
+            ('worker_md','Karim Hossain','user','MD','samco@2026'),
+            ('viewer_cs','Fatema Begum','viewer','CS','samco@2026'),
+        ]:
+            if not User.query.filter_by(username=uname).first():
+                d = Division.query.filter_by(code=dc).first()
+                u = User(username=uname, full_name=full, role=role, division_id=d.id)
+                u.set_password(pwd); db.session.add(u)
+        # Products
+        for sku, name, cat, dc, price in [
+            ('sku-001','Napa Tablet','medim','WH',0.09),
+            ('sku-010','Extra Tablet','medim','WH',0.12),
+            ('PL-001','PET Preform','Raw','PL',4.50),
+            ('PL-002','Cap Mold','Tooling','PL',990.00),
+            ('PW-001','Talc Powder 5kg','Raw','PW',210.00),
+            ('CS-001','Lotion Base 1kg','Raw','CS',680.00),
+        ]:
+            if not Product.query.filter_by(sku=sku).first():
+                d = Division.query.filter_by(code=dc).first()
+                db.session.add(Product(sku=sku, name=name, category=cat, division_id=d.id, unit_price=price))
+        db.session.commit()
+
+# Auto-init on startup (gunicorn import time)
+try:
+    init_database()
+    print('>>> Database initialized OK')
+except Exception as e:
+    print('>>> DB init error:', e)
+
 @app.context_processor
 def inject_counts():
     def safe_count(model):
@@ -14,65 +58,19 @@ def inject_counts():
         except Exception:
             return 0
     return dict(
-        product_count=safe_count(Product),
-        supplier_count=safe_count(Supplier),
-        worker_count=safe_count(Worker),
-        sale_count=safe_count(Sale),
-        transfer_count=safe_count(Transfer),
-        purchase_count=safe_count(Purchase),
+        product_count=safe_count(Product), supplier_count=safe_count(Supplier),
+        worker_count=safe_count(Worker), sale_count=safe_count(Sale),
+        transfer_count=safe_count(Transfer), purchase_count=safe_count(Purchase),
         user_count=safe_count(User)
     )
 
 @app.route('/init_db')
 def init_db():
     try:
-        db.create_all()
-        divisions_data = [
-            ('WH', 'Warehouse'), ('PL', 'Plastic'), ('PW', 'Powder'),
-            ('CS', 'Cosmetic'), ('MD', 'Media'),
-        ]
-        for code, name in divisions_data:
-            if not Division.query.filter_by(code=code).first():
-                db.session.add(Division(code=code, name=name))
-        db.session.commit()
-        
-        if not User.query.filter_by(username='admin').first():
-            admin = User(username='admin', full_name='System Admin', role='admin',
-                        division_id=Division.query.filter_by(code='WH').first().id)
-            admin.set_password('admin123')
-            db.session.add(admin)
-        
-        users_data = [
-            ('manager_wh', 'Rahim Uddin', 'manager', 'WH', 'samco@2026'),
-            ('worker_md', 'Karim Hossain', 'user', 'MD', 'samco@2026'),
-            ('viewer_cs', 'Fatema Begum', 'viewer', 'CS', 'samco@2026'),
-        ]
-        for uname, full, role, dcode, pwd in users_data:
-            if not User.query.filter_by(username=uname).first():
-                d = Division.query.filter_by(code=dcode).first()
-                u = User(username=uname, full_name=full, role=role, division_id=d.id)
-                u.set_password(pwd)
-                db.session.add(u)
-        
-        products_data = [
-            ('sku-001', 'Napa Tablet', 'medim', 'WH', 0.09),
-            ('sku-010', 'Extra Tablet', 'medim', 'WH', 0.12),
-            ('PL-001', 'PET Preform', 'Raw', 'PL', 4.50),
-            ('PL-002', 'Cap Mold', 'Tooling', 'PL', 990.00),
-            ('PW-001', 'Talc Powder 5kg', 'Raw', 'PW', 210.00),
-            ('CS-001', 'Lotion Base 1kg', 'Raw', 'CS', 680.00),
-        ]
-        for sku, name, cat, dcode, price in products_data:
-            if not Product.query.filter_by(sku=sku).first():
-                d = Division.query.filter_by(code=dcode).first()
-                p = Product(sku=sku, name=name, category=cat, division_id=d.id, unit_price=price)
-                db.session.add(p)
-        
-        db.session.commit()
-        return jsonify({'status': 'success', 'message': 'DB initialized!'})
+        init_database()
+        return jsonify({'status':'success','message':'DB initialized!'})
     except Exception as e:
-        db.session.rollback()
-        return jsonify({'status': 'error', 'message': str(e)}), 500
+        return jsonify({'status':'error','message':str(e)}), 500
 
 @app.route('/login', methods=['GET','POST'])
 def login():
