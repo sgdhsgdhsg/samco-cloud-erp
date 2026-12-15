@@ -8,14 +8,19 @@ app.secret_key = os.environ.get('SECRET_KEY', 'samco_super_secret_key_2026')
 
 @app.context_processor
 def inject_counts():
+    def safe_count(model):
+        try:
+            return model.query.count()
+        except Exception:
+            return 0
     return dict(
-        product_count=Product.query.count(),
-        supplier_count=Supplier.query.count(),
-        worker_count=Worker.query.count(),
-        sale_count=Sale.query.count(),
-        transfer_count=Transfer.query.count(),
-        purchase_count=Purchase.query.count(),
-        user_count=User.query.count()
+        product_count=safe_count(Product),
+        supplier_count=safe_count(Supplier),
+        worker_count=safe_count(Worker),
+        sale_count=safe_count(Sale),
+        transfer_count=safe_count(Transfer),
+        purchase_count=safe_count(Purchase),
+        user_count=safe_count(User)
     )
 
 @app.route('/init_db')
