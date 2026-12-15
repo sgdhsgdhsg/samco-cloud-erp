@@ -20,33 +20,23 @@ def inject_counts():
 
 @app.route('/init_db')
 def init_db():
-    """Initialize database tables and seed data (run once on fresh deploy)"""
     try:
         db.create_all()
-        
-        # Seed divisions
         divisions_data = [
-            ('WH', 'Warehouse'),
-            ('PL', 'Plastic'),
-            ('PW', 'Powder'),
-            ('CS', 'Cosmetic'),
-            ('MD', 'Media'),
+            ('WH', 'Warehouse'), ('PL', 'Plastic'), ('PW', 'Powder'),
+            ('CS', 'Cosmetic'), ('MD', 'Media'),
         ]
         for code, name in divisions_data:
             if not Division.query.filter_by(code=code).first():
-                d = Division(code=code, name=name)
-                db.session.add(d)
-        
+                db.session.add(Division(code=code, name=name))
         db.session.commit()
         
-        # Seed admin user
         if not User.query.filter_by(username='admin').first():
-            admin = User(username='admin', full_name='System Admin', role='admin', 
+            admin = User(username='admin', full_name='System Admin', role='admin',
                         division_id=Division.query.filter_by(code='WH').first().id)
             admin.set_password('admin123')
             db.session.add(admin)
         
-        # Seed demo users
         users_data = [
             ('manager_wh', 'Rahim Uddin', 'manager', 'WH', 'samco@2026'),
             ('worker_md', 'Karim Hossain', 'user', 'MD', 'samco@2026'),
@@ -59,7 +49,6 @@ def init_db():
                 u.set_password(pwd)
                 db.session.add(u)
         
-        # Seed demo products
         products_data = [
             ('sku-001', 'Napa Tablet', 'medim', 'WH', 0.09),
             ('sku-010', 'Extra Tablet', 'medim', 'WH', 0.12),
@@ -75,11 +64,7 @@ def init_db():
                 db.session.add(p)
         
         db.session.commit()
-        return jsonify({
-            'status': 'success',
-            'message': 'Database initialized! Tables created, users & products seeded.',
-            'tables': ['users', 'divisions', 'products', 'suppliers', 'workers', 'sales', 'transfers', 'purchases', 'audit_logs']
-        })
+        return jsonify({'status': 'success', 'message': 'DB initialized!'})
     except Exception as e:
         db.session.rollback()
         return jsonify({'status': 'error', 'message': str(e)}), 500
@@ -90,13 +75,8 @@ def login():
         u=User.query.filter_by(username=request.form['username']).first()
         d=Division.query.filter_by(code=request.form['division']).first()
         if u and u.check_password(request.form['password']) and d and u.division_id==d.id:
-            session.update(
-                user_id=u.id,
-                username=u.username,
-                division=d.name,
-                role=u.role,
-                division_code=d.code
-            )
+            session.update(user_id=u.id, username=u.username, division=d.name,
+                          role=u.role, division_code=d.code)
             return redirect(url_for('dashboard'))
         flash('Invalid username, password or division!','error')
     return render_template('login.html')
@@ -105,7 +85,8 @@ def login():
 def dashboard():
     if 'user_id' not in session:
         return redirect(url_for('login'))
-    return render_template('dashboard.html', divisions=Division.query.all(), nav='dash', user=session['username'])
+    return render_template('dashboard.html', divisions=Division.query.all(),
+                          nav='dash', user=session['username'])
 
 @app.route('/logout')
 def logout():
