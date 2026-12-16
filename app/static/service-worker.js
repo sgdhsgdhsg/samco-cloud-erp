@@ -1,4 +1,4 @@
-const CACHE_NAME = 'samco-erp-v1';
+const CACHE_NAME = 'samco-erp-v2';
 const ASSETS = ['/', '/login', '/static/icon.svg', '/static/manifest.json'];
 
 self.addEventListener('install', (e) => {
