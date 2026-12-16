@@ -6,6 +6,28 @@
   <a class="btn btn-ghost" href="{{ url_for('products.list') }}"><svg><use href="#i-cube"/></svg>Manage Products</a>
 </div>
 
+
+  <!-- Add Stock Form -->
+  <div class="panel" style="margin-top:20px;">
+    <div class="panel-head"><h3>➕ Add Stock</h3></div>
+    <form method="post" action="{{ url_for('inventory.add') }}" style="display:flex;gap:12px;align-items:end;padding:16px;">
+      <div style="flex:1;">
+        <label style="display:block;margin-bottom:4px;color:#94a3b8;font-size:.85rem;">Product</label>
+        <select name="product_id" required style="width:100%;padding:8px;background:#1e293b;border:1px solid #334155;border-radius:6px;color:#f1f5f9;">
+          <option value="">-- Select Product --</option>
+          {% for p in products %}
+            <option value="{{ p.id }}">{{ p.name }} ({{ p.sku }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div style="width:120px;">
+        <label style="display:block;margin-bottom:4px;color:#94a3b8;font-size:.85rem;">Quantity</label>
+        <input type="number" name="quantity" min="1" value="100" required style="width:100%;padding:8px;background:#1e293b;border:1px solid #334155;border-radius:6px;color:#f1f5f9;">
+      </div>
+      <button type="submit" class="btn btn-primary" style="padding:8px 16px;">Add Stock</button>
+    </form>
+  </div>
+
 <div class="stats">
   <div class="stat"><div class="ico"><svg><use href="#i-box"/></svg></div><div class="num mono">{{ total }}</div><div class="lbl">Total Units</div></div>
   <div class="stat"><div class="ico"><svg><use href="#i-cube"/></svg></div><div class="num mono">{{ rows|length }}</div><div class="lbl">Active SKUs</div></div>

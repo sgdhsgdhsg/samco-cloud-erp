@@ -13,7 +13,7 @@ def list():
         .order_by(Product.name).all())
     total = sum(i.quantity for i,_,_ in rows)
     low = sum(1 for i,_,_ in rows if i.quantity <= 0)
-    return render_template('inventory.html', rows=rows, nav='inventory',
+    return render_template('inventory.html', rows=rows, products=Product.query.all(), nav='inventory',
         user=session.get('username'), product_count=Product.query.count(),
         total=total, low=low, divisions=Division.query.all())
 
@@ -25,4 +25,24 @@ def adjust(iid):
     inv.last_updated = datetime.utcnow()
     db.session.commit()
     flash(f'Stock {"+" if delta>=0 else ""}{delta} → {inv.quantity} units','ok')
+    return redirect(url_for('inventory.list'))
+
+@bp.route('/add', methods=['POST'])
+def add():
+    """Create new inventory record for a product"""
+    product_id = request.form.get('product_id')
+    quantity = int(request.form.get('quantity') or 0)
+    
+    # Check if inventory already exists
+    existing = Inventory.query.filter_by(product_id=product_id).first()
+    if existing:
+        existing.quantity = max(0, existing.quantity + quantity)
+        existing.last_updated = datetime.utcnow()
+        flash(f'Updated {Product.query.get(product_id).name}: +{quantity} units', 'ok')
+    else:
+        inv = Inventory(product_id=product_id, quantity=quantity, last_updated=datetime.utcnow())
+        db.session.add(inv)
+        flash(f'Added {quantity} units for {Product.query.get(product_id).name}', 'ok')
+    
+    db.session.commit()
     return redirect(url_for('inventory.list'))
