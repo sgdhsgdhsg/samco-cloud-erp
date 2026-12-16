@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Low Stock Alerts{% endblock %}
+{% block content %}
+<div style="padding:20px;">
+  <h1 style="color:#f1f5f9;margin-bottom:20px;">🔔 Low Stock Alerts</h1>
+  <div id="alerts-container">Loading...</div>
+</div>
+<script>
+  fetch('/check_alerts')
+    .then(r => r.json())
+    .then(data => {
+      const container = document.getElementById('alerts-container');
+      if (data.total_alerts === 0) {
+        container.innerHTML = '<div style="padding:40px;text-align:center;color:#94a3b8;font-size:1.1rem;">✅ All products are well-stocked!</div>';
+        return;
+      }
+      let html = '<table style="width:100%;border-collapse:collapse;background:#1e293b;border-radius:8px;overflow:hidden;">';
+      html += '<tr style="background:#0f172a;color:#94a3b8;"><th style="padding:12px;text-align:left;">Product</th><th style="padding:12px;">SKU</th><th style="padding:12px;">Division</th><th style="padding:12px;">Stock</th></tr>';
+      data.alerts.forEach(a => {
+        const color = a.current_stock <= 3 ? '#ef4444' : '#f59e0b';
+        html += `<tr style="border-top:1px solid #334155;">
+          <td style="padding:12px;color:#f1f5f9;">${a.product}</td>
+          <td style="padding:12px;color:#94a3b8;text-align:center;">${a.sku}</td>
+          <td style="padding:12px;color:#94a3b8;text-align:center;">${a.division}</td>
+          <td style="padding:12px;text-align:center;"><span style="background:${color};color:white;padding:3px 10px;border-radius:12px;font-weight:bold;">${a.current_stock}</span></td>
+        </tr>`;
+      });
+      html += '</table>';
+      container.innerHTML = html;
+    })
+    .catch(() => {
+      document.getElementById('alerts-container').innerHTML = '<p style="color:#ef4444;">Failed to load alerts.</p>';
+    });
+</script>
+{% endblock %}

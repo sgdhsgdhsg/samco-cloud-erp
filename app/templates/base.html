@@ -86,5 +86,27 @@
       });
     }
   </script>
+
+  <!-- Alert Bell Script -->
+  <script>
+    function updateAlertCount() {
+      fetch('/check_alerts')
+        .then(r => r.json())
+        .then(data => {
+          const badge = document.getElementById('alert-count');
+          if (badge && data.total_alerts > 0) {
+            badge.textContent = data.total_alerts;
+            badge.style.display = 'inline-block';
+          } else if (badge) {
+            badge.style.display = 'none';
+          }
+        })
+        .catch(() => {});
+    }
+    if (document.getElementById('alert-bell')) {
+      updateAlertCount();
+      setInterval(updateAlertCount, 60000); // every 60s
+    }
+  </script>
 </body>
 </html>
