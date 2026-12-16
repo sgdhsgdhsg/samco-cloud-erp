@@ -108,26 +108,25 @@ def alerts_page():
 
 @app.route('/check_alerts')
 def check_alerts():
-    """Check for low stock alerts using Inventory table"""
     try:
-        low_stock = []
-        products = Product.query.all()
-        for p in products:
-            inv = p.inventory  # Inventory relationship
+        alerts = []
+        for p in Product.query.all():
+            inv = getattr(p, 'inventory', None)
             qty = 0
-            if inv:
-                # Handle both 'quantity' and 'stock' field names
-                qty = getattr(inv, 'quantity', getattr(inv, 'stock', 0))
+            if inv is not None:
+                qty = getattr(inv, 'quantity', getattr(inv, 'stock', 0)) or 0
             if qty < 10:
-                low_stock.append({
+                div = getattr(p, 'division', None)
+                alerts.append({
                     'product': p.name,
                     'sku': p.sku,
                     'current_stock': qty,
-                    'division': p.division.name if p.division else 'N/A'
+                    'division': div.name if div else 'N/A'
                 })
-        return jsonify({'total_alerts': len(low_stock), 'alerts': low_stock})
+        return jsonify({'total_alerts': len(alerts), 'alerts': alerts})
     except Exception as e:
         return jsonify({'total_alerts': 0, 'alerts': [], 'error': str(e)})
+
 
 if __name__=='__main__':
     port = int(os.environ.get('PORT', 8080))
