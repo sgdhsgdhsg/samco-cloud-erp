@@ -98,22 +98,6 @@ def logout():
 
 
 
-@app.route('/check_alerts')
-def check_alerts():
-    """Check for low stock alerts"""
-    low_stock = Product.query.filter(Product.stock < 10).all()
-    alerts = []
-    for p in low_stock:
-        alerts.append({
-            'product': p.name,
-            'sku': p.sku,
-            'current_stock': p.stock,
-            'division': p.division.name if p.division else 'N/A'
-        })
-    return jsonify({
-        'total_alerts': len(alerts),
-        'alerts': alerts
-    })
 
 
 @app.route('/alerts')
@@ -121,6 +105,29 @@ def alerts_page():
     if 'user_id' not in session:
         return redirect(url_for('login'))
     return render_template('alerts.html')
+
+@app.route('/check_alerts')
+def check_alerts():
+    """Check for low stock alerts using Inventory table"""
+    try:
+        low_stock = []
+        products = Product.query.all()
+        for p in products:
+            inv = p.inventory  # Inventory relationship
+            qty = 0
+            if inv:
+                # Handle both 'quantity' and 'stock' field names
+                qty = getattr(inv, 'quantity', getattr(inv, 'stock', 0))
+            if qty < 10:
+                low_stock.append({
+                    'product': p.name,
+                    'sku': p.sku,
+                    'current_stock': qty,
+                    'division': p.division.name if p.division else 'N/A'
+                })
+        return jsonify({'total_alerts': len(low_stock), 'alerts': low_stock})
+    except Exception as e:
+        return jsonify({'total_alerts': 0, 'alerts': [], 'error': str(e)})
 
 if __name__=='__main__':
     port = int(os.environ.get('PORT', 8080))
