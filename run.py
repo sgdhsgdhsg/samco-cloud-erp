@@ -96,6 +96,25 @@ def logout():
     session.clear()
     return redirect(url_for('login'))
 
+
+
+@app.route('/check_alerts')
+def check_alerts():
+    """Check for low stock alerts"""
+    low_stock = Product.query.filter(Product.stock < 10).all()
+    alerts = []
+    for p in low_stock:
+        alerts.append({
+            'product': p.name,
+            'sku': p.sku,
+            'current_stock': p.stock,
+            'division': p.division.name if p.division else 'N/A'
+        })
+    return jsonify({
+        'total_alerts': len(alerts),
+        'alerts': alerts
+    })
+
 if __name__=='__main__':
     port = int(os.environ.get('PORT', 8080))
     debug = os.environ.get('FLASK_DEBUG', '1') == '1'
