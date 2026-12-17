@@ -78,3 +78,39 @@ def delete_item(model_type, item_id):
             db.session.commit()
             flash(f'{model_type.capitalize()} deleted', 'ok')
     return redirect(url_for('settings.index'))
+
+
+@bp.route('/init')
+def init_settings():
+    """Create new tables + seed default data (safe, idempotent)"""
+    from app.models import Unit, Category, Company, Warehouse
+    try:
+        # ১. শুধু MISSING tables তৈরি করবে, existing data অক্ষত
+        db.create_all()
+        # ২. Default units
+        for name, symbol in [('Kilogram','kg'),('Gram','g'),('Piece','pcs'),
+                             ('Liter','L'),('Box','box'),('Meter','m'),('Carton','ctn')]:
+            if not Unit.query.filter_by(name=name).first():
+                db.session.add(Unit(name=name, symbol=symbol))
+        # ৩. Default categories
+        for name, ctype in [('Raw Material','raw'),('Semi-Finished','semi'),
+                            ('Finished Goods','finished'),('Packaging','raw'),('Spare Parts','raw')]:
+            if not Category.query.filter_by(name=name).first():
+                db.session.add(Category(name=name, type=ctype))
+        # ৪. Default company (আপনার info পরে edit করবেন)
+        if not Company.query.first():
+            db.session.add(Company(name='SAMCO Group', address='Dhaka, Bangladesh',
+                                   phone='01XXXXXXXXX', email='info@samco.com',
+                                   vat_no='', website=''))
+        # ৫. Default warehouses
+        for name, code, loc in [('Main Warehouse','WH','Dhaka'),
+                                ('Production Floor','PF','Factory'),
+                                ('Finished Goods Store','FG','Warehouse')]:
+            if not Warehouse.query.filter_by(code=code).first():
+                db.session.add(Warehouse(name=name, code=code, location=loc))
+        db.session.commit()
+        return {'status':'success','units':Unit.query.count(),
+                'categories':Category.query.count(),
+                'warehouses':Warehouse.query.count()}
+    except Exception as e:
+        return {'status':'error','message':str(e)}
