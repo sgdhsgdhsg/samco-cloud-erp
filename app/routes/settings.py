@@ -1,10 +1,21 @@
 from flask import Blueprint, render_template, request, redirect, url_for, flash, session, make_response
 from app.models import db, Unit, Category, Company, Warehouse
+from sqlalchemy import text
 
 bp = Blueprint('settings', __name__, url_prefix='/settings')
 
+def ensure_currency_column():
+    """Idempotent: add currency column to company table if missing"""
+    try:
+        db.session.execute(text(
+            "ALTER TABLE company ADD COLUMN IF NOT EXISTS currency VARCHAR(10) DEFAULT 'SAR'"))
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+
 @bp.route('/')
 def index():
+    ensure_currency_column()
     resp = make_response(render_template('settings.html', nav='settings',
         units=Unit.query.all(), categories=Category.query.all(),
         companies=Company.query.all(), warehouses=Warehouse.query.all(),
@@ -34,6 +45,7 @@ def add_category():
 
 @bp.post('/add_company')
 def add_company():
+    ensure_currency_column()
     c = Company.query.first()
     if not c:
         c = Company()
@@ -74,16 +86,9 @@ def delete_item(model_type, item_id):
 
 @bp.route('/init')
 def init_settings():
-    """Create tables + seed defaults (idempotent)"""
     try:
         db.create_all()
-        # Add currency column if missing (raw SQL for existing tables)
-        try:
-            from sqlalchemy import text
-            db.session.execute(text("ALTER TABLE company ADD COLUMN currency VARCHAR(10) DEFAULT 'SAR'"))
-            db.session.commit()
-        except Exception:
-            db.session.rollback()  # column already exists
+        ensure_currency_column()
         for name, symbol in [('Kilogram','kg'),('Gram','g'),('Piece','pcs'),
                              ('Liter','L'),('Box','box'),('Meter','m'),('Carton','ctn')]:
             if not Unit.query.filter_by(name=name).first():
@@ -95,14 +100,14 @@ def init_settings():
         if not Company.query.first():
             db.session.add(Company(name='SAMCO Group', address='Dhaka, Bangladesh',
                                    phone='01XXXXXXXXX', email='info@samco.com',
-                                   vat_no='', website=''))
+                                   vat_no='', website='', currency='SAR'))
         for name, code, loc in [('Main Warehouse','WH','Dhaka'),
                                 ('Production Floor','PF','Factory'),
                                 ('Finished Goods Store','FG','Warehouse')]:
             if not Warehouse.query.filter_by(code=code).first():
                 db.session.add(Warehouse(name=name, code=code, location=loc))
         db.session.commit()
-        flash(f'Init OK: {Unit.query.count()} units, {Category.query.count()} categories, {Warehouse.query.count()} warehouses', 'ok')
+        flash('Init OK: currency column ensured + defaults ready', 'ok')
         return redirect(url_for('settings.index'))
     except Exception as e:
         return {'status': 'error', 'message': str(e)}
