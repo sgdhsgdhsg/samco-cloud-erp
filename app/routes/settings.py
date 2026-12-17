@@ -1,4 +1,4 @@
-from flask import Blueprint, render_template, request, redirect, url_for, flash, session
+from flask import Blueprint, render_template, request, redirect, url_for, flash, session, make_response
 from app.models import db, Unit, Category, Company, Warehouse
 
 bp = Blueprint('settings', __name__, url_prefix='/settings')
@@ -34,28 +34,18 @@ def add_category():
 
 @bp.post('/add_company')
 def add_company():
-    if not Company.query.first():
-        c = Company(
-            name=request.form.get('name',''),
-            address=request.form.get('address',''),
-            phone=request.form.get('phone',''),
-            email=request.form.get('email',''),
-            vat_no=request.form.get('vat_no',''),
-            website=request.form.get('website','')
-        )
+    c = Company.query.first()
+    if not c:
+        c = Company()
         db.session.add(c)
-        db.session.commit()
-        flash('Company info saved', 'ok')
-    else:
-        c = Company.query.first()
-        c.name = request.form.get('name','')
-        c.address = request.form.get('address','')
-        c.phone = request.form.get('phone','')
-        c.email = request.form.get('email','')
-        c.vat_no = request.form.get('vat_no','')
-        c.website = request.form.get('website','')
-        db.session.commit()
-        flash('Company info updated', 'ok')
+    c.name = request.form.get('name', '')
+    c.address = request.form.get('address', '')
+    c.phone = request.form.get('phone', '')
+    c.email = request.form.get('email', '')
+    c.vat_no = request.form.get('vat_no', '')
+    c.website = request.form.get('website', '')
+    db.session.commit()
+    flash('Company info saved', 'ok')
     return redirect(url_for('settings.index'))
 
 @bp.post('/add_warehouse')
@@ -81,37 +71,30 @@ def delete_item(model_type, item_id):
             flash(f'{model_type.capitalize()} deleted', 'ok')
     return redirect(url_for('settings.index'))
 
-
 @bp.route('/init')
 def init_settings():
-    """Create new tables + seed default data (safe, idempotent)"""
-    from app.models import Unit, Category, Company, Warehouse
+    """Create tables + seed defaults (idempotent)"""
     try:
-        # ১. শুধু MISSING tables তৈরি করবে, existing data অক্ষত
         db.create_all()
-        # ২. Default units
         for name, symbol in [('Kilogram','kg'),('Gram','g'),('Piece','pcs'),
                              ('Liter','L'),('Box','box'),('Meter','m'),('Carton','ctn')]:
             if not Unit.query.filter_by(name=name).first():
                 db.session.add(Unit(name=name, symbol=symbol))
-        # ৩. Default categories
         for name, ctype in [('Raw Material','raw'),('Semi-Finished','semi'),
                             ('Finished Goods','finished'),('Packaging','raw'),('Spare Parts','raw')]:
             if not Category.query.filter_by(name=name).first():
                 db.session.add(Category(name=name, type=ctype))
-        # ৪. Default company (আপনার info পরে edit করবেন)
         if not Company.query.first():
             db.session.add(Company(name='SAMCO Group', address='Dhaka, Bangladesh',
                                    phone='01XXXXXXXXX', email='info@samco.com',
                                    vat_no='', website=''))
-        # ৫. Default warehouses
         for name, code, loc in [('Main Warehouse','WH','Dhaka'),
                                 ('Production Floor','PF','Factory'),
                                 ('Finished Goods Store','FG','Warehouse')]:
             if not Warehouse.query.filter_by(code=code).first():
                 db.session.add(Warehouse(name=name, code=code, location=loc))
         db.session.commit()
-        flash(f'Init OK: {Unit.query.count()} units, {Category.query.count()} cats, {Warehouse.query.count()} warehouses','ok')
+        flash(f'Init OK: {Unit.query.count()} units, {Category.query.count()} categories, {Warehouse.query.count()} warehouses', 'ok')
         return redirect(url_for('settings.index'))
     except Exception as e:
-        return {'status':'error','message':str(e)}
+        return {'status': 'error', 'message': str(e)}
