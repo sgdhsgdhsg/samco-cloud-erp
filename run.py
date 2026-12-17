@@ -186,7 +186,11 @@ def seed_full_data():
         # Supplier
         sup = Supplier.query.first()
         if not sup:
-            sup = Supplier(name='ABC Pharma', contact='01711111111', address='Dhaka')
+            cols = {col.name for col in Supplier.__table__.columns}
+            kw = {'name': 'ABC Pharma'}
+            for k, v in [('contact','01711111111'),('phone','01711111111'),('address','Dhaka'),('email','abc@pharma.com')]:
+                if k in cols: kw[k] = v
+            sup = Supplier(**kw)
             db.session.add(sup); db.session.commit()
         # Sales (12 records, last 6 months)
         wh = Division.query.filter_by(code='WH').first()
