@@ -1,6 +1,6 @@
 import os
 from app import create_app, db
-from app.models import User, Division, Product, Supplier, Worker, Sale, Transfer, Purchase
+from app.models import User, Division, Product, Supplier, Worker, Sale, Transfer, Purchase, Inventory
 from flask import render_template, request, redirect, url_for, session, flash, jsonify
 
 app = create_app()

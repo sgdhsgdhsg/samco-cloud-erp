@@ -6,8 +6,8 @@
 async function loadCharts() {
     try {
         const res = await fetch('/api/charts');
-        const data = await res.json();
-        if (data.error) { console.error(data.error); return; }
+        const data = await res.json(); if (typeof Chart === 'undefined') { document.querySelectorAll('canvas').forEach(cv=>cv.parentElement.innerHTML='<p style="color:#f59e0b;padding:12px">Chart.js CDN blocked/offline</p>'); return; }
+        if (data.error) { document.querySelectorAll('canvas').forEach(cv=>cv.parentElement.innerHTML='<p style="color:#ef4444;padding:12px">API error: '+data.error+'</p>'); return; }
         
         // Sales vs Purchases bar chart
         const months = [...new Set([...data.sales.map(s=>s.month), ...data.purchases.map(p=>p.month)])].sort();
@@ -42,7 +42,7 @@ async function loadCharts() {
             },
             options: { indexAxis: 'y', responsive: true, plugins: { legend: { display: false } } }
         });
-    } catch(e) { console.error('Charts failed:', e); }
+    } catch(e) { document.querySelectorAll('canvas').forEach(cv=>cv.parentElement.innerHTML='<p style="color:#ef4444;padding:12px">Chart error: '+e+'</p>'); console.error(e); }
 }
 if (document.getElementById('salesChart')) loadCharts();
 </script>
@@ -113,8 +113,8 @@ if (document.getElementById('salesChart')) loadCharts();
 async function loadCharts() {
     try {
         const res = await fetch('/api/charts');
-        const data = await res.json();
-        if (data.error) { console.error(data.error); return; }
+        const data = await res.json(); if (typeof Chart === 'undefined') { document.querySelectorAll('canvas').forEach(cv=>cv.parentElement.innerHTML='<p style="color:#f59e0b;padding:12px">Chart.js CDN blocked/offline</p>'); return; }
+        if (data.error) { document.querySelectorAll('canvas').forEach(cv=>cv.parentElement.innerHTML='<p style="color:#ef4444;padding:12px">API error: '+data.error+'</p>'); return; }
         
         // Sales vs Purchases bar chart
         const months = [...new Set([...data.sales.map(s=>s.month), ...data.purchases.map(p=>p.month)])].sort();
@@ -149,7 +149,7 @@ async function loadCharts() {
             },
             options: { indexAxis: 'y', responsive: true, plugins: { legend: { display: false } } }
         });
-    } catch(e) { console.error('Charts failed:', e); }
+    } catch(e) { document.querySelectorAll('canvas').forEach(cv=>cv.parentElement.innerHTML='<p style="color:#ef4444;padding:12px">Chart error: '+e+'</p>'); console.error(e); }
 }
 if (document.getElementById('salesChart')) loadCharts();
 </script>
