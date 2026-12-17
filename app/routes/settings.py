@@ -5,10 +5,12 @@ bp = Blueprint('settings', __name__, url_prefix='/settings')
 
 @bp.route('/')
 def index():
-    return render_template('settings.html', nav='settings',
+    resp = make_response(render_template('settings.html', nav='settings',
         units=Unit.query.all(), categories=Category.query.all(),
         companies=Company.query.all(), warehouses=Warehouse.query.all(),
-        user=session.get('username'))
+        user=session.get('username')))
+    resp.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
+    return resp
 
 @bp.post('/add_unit')
 def add_unit():
@@ -109,8 +111,7 @@ def init_settings():
             if not Warehouse.query.filter_by(code=code).first():
                 db.session.add(Warehouse(name=name, code=code, location=loc))
         db.session.commit()
-        return {'status':'success','units':Unit.query.count(),
-                'categories':Category.query.count(),
-                'warehouses':Warehouse.query.count()}
+        flash(f'Init OK: {Unit.query.count()} units, {Category.query.count()} cats, {Warehouse.query.count()} warehouses','ok')
+        return redirect(url_for('settings.index'))
     except Exception as e:
         return {'status':'error','message':str(e)}
