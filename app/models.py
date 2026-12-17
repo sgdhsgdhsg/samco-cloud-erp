@@ -170,6 +170,7 @@ class Company(db.Model):
     email = db.Column(db.String(100))
     vat_no = db.Column(db.String(50))
     website = db.Column(db.String(100))
+    currency = db.Column(db.String(10), default='SAR')
 
 # ১৭. Warehouse
 class Warehouse(db.Model):

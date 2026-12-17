@@ -44,6 +44,7 @@ def add_company():
     c.email = request.form.get('email', '')
     c.vat_no = request.form.get('vat_no', '')
     c.website = request.form.get('website', '')
+    c.currency = request.form.get('currency', 'SAR')
     db.session.commit()
     flash('Company info saved', 'ok')
     return redirect(url_for('settings.index'))
@@ -76,6 +77,13 @@ def init_settings():
     """Create tables + seed defaults (idempotent)"""
     try:
         db.create_all()
+        # Add currency column if missing (raw SQL for existing tables)
+        try:
+            from sqlalchemy import text
+            db.session.execute(text("ALTER TABLE company ADD COLUMN currency VARCHAR(10) DEFAULT 'SAR'"))
+            db.session.commit()
+        except Exception:
+            db.session.rollback()  # column already exists
         for name, symbol in [('Kilogram','kg'),('Gram','g'),('Piece','pcs'),
                              ('Liter','L'),('Box','box'),('Meter','m'),('Carton','ctn')]:
             if not Unit.query.filter_by(name=name).first():
