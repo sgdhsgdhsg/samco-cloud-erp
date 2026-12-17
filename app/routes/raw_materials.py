@@ -100,3 +100,33 @@ def delete_material(mid):
         db.session.delete(m); db.session.commit()
         flash(f'Deleted {m.name}', 'ok')
     return redirect(url_for('raw_materials.index'))
+
+
+@bp.route('/init')
+def init_raw():
+    """Create tables + seed sample data (idempotent)"""
+    try:
+        db.create_all()
+        # Sample raw materials
+        samples = [
+            ('PET Resin Granules', 'RAW-001', 1, 1, 1, 1, 50.0, 4.50),
+            ('HDPE Pellets', 'RAW-002', 1, 1, 1, 1, 30.0, 5.20),
+            ('PP Powder', 'RAW-003', 1, 1, 1, 1, 40.0, 3.80),
+            ('Color Masterbatch Blue', 'RAW-004', 1, 1, 1, 1, 10.0, 12.50),
+            ('Color Masterbatch Red', 'RAW-005', 1, 1, 1, 1, 10.0, 12.50),
+            ('Talc Powder', 'RAW-006', 1, 1, 1, 1, 25.0, 2.10),
+            ('Calcium Carbonate', 'RAW-007', 1, 1, 1, 1, 100.0, 0.85),
+            ('Stearic Acid', 'RAW-008', 1, 1, 1, 1, 15.0, 6.75),
+        ]
+        for name, sku, unit_id, cat_id, sup_id, wh_id, reorder, cost in samples:
+            if not RawMaterial.query.filter_by(sku=sku).first():
+                db.session.add(RawMaterial(
+                    name=name, sku=sku, unit_id=unit_id, category_id=cat_id,
+                    supplier_id=sup_id, warehouse_id=wh_id,
+                    reorder_level=reorder, unit_cost=cost
+                ))
+        db.session.commit()
+        flash(f'Init OK: {RawMaterial.query.count()} raw materials ready', 'ok')
+        return redirect(url_for('raw_materials.index'))
+    except Exception as e:
+        return {'status': 'error', 'message': str(e)}
