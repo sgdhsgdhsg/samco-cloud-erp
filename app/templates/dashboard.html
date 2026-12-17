@@ -1,69 +1,71 @@
 {% extends "base.html" %}
-{% block page_title %}🌐 SAMCO Group — All Divisions{% endblock %}
 {% block content %}
+<div style="padding:20px;">
 
-<!-- KPI ROW -->
-<div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-  <div class="bg-white p-5 rounded-lg shadow-sm border-l-4 border-blue-500">
-    <h3 class="text-gray-500 text-sm font-medium">Divisions</h3>
-    <p class="text-3xl font-bold text-gray-800">{{ divisions|length }}</p>
-  </div>
-  <div class="bg-white p-5 rounded-lg shadow-sm border-l-4 border-green-500">
-    <h3 class="text-gray-500 text-sm font-medium">Total Stock</h3>
-    <p class="text-3xl font-bold text-green-600" id="kpi-stock">–</p>
-  </div>
-  <div class="bg-white p-5 rounded-lg shadow-sm border-l-4 border-purple-500">
-    <h3 class="text-gray-500 text-sm font-medium">Revenue (6mo)</h3>
-    <p class="text-3xl font-bold text-purple-600" id="kpi-rev">–</p>
-  </div>
-  <div class="bg-white p-5 rounded-lg shadow-sm border-l-4 border-red-500">
-    <h3 class="text-gray-500 text-sm font-medium">Low Stock</h3>
-    <p class="text-3xl font-bold text-red-600" id="kpi-low">–</p>
-  </div>
-</div>
-
-<!-- MAIN: charts card (left) + info card (right) -->
-<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-
-  <!-- LEFT: 3 charts in ONE card, side-by-side -->
-  <div class="lg:col-span-2 bg-white p-5 rounded-lg shadow-sm">
-    <h3 class="text-lg font-semibold text-gray-800 mb-3">📊 Business Analytics</h3>
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-      <div>
-        <p class="text-xs text-gray-500 mb-1">Sales vs Purchases</p>
-        <div style="position:relative;height:150px"><canvas id="salesChart"></canvas></div>
-      </div>
-      <div>
-        <p class="text-xs text-gray-500 mb-1">Division Stock</p>
-        <div style="position:relative;height:150px"><canvas id="divisionChart"></canvas></div>
-      </div>
-      <div>
-        <p class="text-xs text-gray-500 mb-1">Top Products</p>
-        <div style="position:relative;height:150px"><canvas id="topProductsChart"></canvas></div>
-      </div>
+  <!-- KPI ROW (inline flex) -->
+  <div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:20px;">
+    <div style="flex:1;min-width:140px;background:#1e293b;border-left:4px solid #3b82f6;border-radius:10px;padding:14px;">
+      <div style="color:#94a3b8;font-size:.8rem;">Divisions</div>
+      <div style="color:#f1f5f9;font-size:1.8rem;font-weight:700;">{{ divisions|length }}</div>
+    </div>
+    <div style="flex:1;min-width:140px;background:#1e293b;border-left:4px solid #10b981;border-radius:10px;padding:14px;">
+      <div style="color:#94a3b8;font-size:.8rem;">Total Stock</div>
+      <div style="color:#10b981;font-size:1.8rem;font-weight:700;" id="kpi-stock">–</div>
+    </div>
+    <div style="flex:1;min-width:140px;background:#1e293b;border-left:4px solid #8b5cf6;border-radius:10px;padding:14px;">
+      <div style="color:#94a3b8;font-size:.8rem;">Revenue (6mo)</div>
+      <div style="color:#8b5cf6;font-size:1.8rem;font-weight:700;" id="kpi-rev">–</div>
+    </div>
+    <div style="flex:1;min-width:140px;background:#1e293b;border-left:4px solid #ef4444;border-radius:10px;padding:14px;">
+      <div style="color:#94a3b8;font-size:.8rem;">Low Stock</div>
+      <div style="color:#ef4444;font-size:1.8rem;font-weight:700;" id="kpi-low">–</div>
     </div>
   </div>
 
-  <!-- RIGHT: division status + top products list -->
-  <div class="bg-white p-5 rounded-lg shadow-sm">
-    <h3 class="text-lg font-semibold text-gray-800 mb-3">🏢 Division Status</h3>
-    <table class="min-w-full text-sm">
-      <thead><tr class="text-gray-500 uppercase text-xs border-b">
-        <th class="py-2 text-left">Division</th><th class="py-2 text-left">Code</th><th class="py-2 text-left">Status</th></tr></thead>
-      <tbody class="divide-y">
-      {% for div in divisions %}
-        <tr><td class="py-2 font-medium text-gray-900">{{ div.name }}</td>
-            <td class="py-2 text-gray-500">{{ div.code }}</td>
-            <td class="py-2"><span class="px-2 text-xs rounded-full bg-green-100 text-green-800">🟢 Active</span></td></tr>
-      {% endfor %}
-      </tbody>
-    </table>
-    <h3 class="text-lg font-semibold text-gray-800 mt-5 mb-2">📦 Top Products</h3>
-    <ul id="top-list" class="space-y-1 text-sm text-gray-700"><li class="text-gray-400">Loading…</li></ul>
-  </div>
+  <!-- MAIN GRID: charts card (2/3) + info card (1/3) -->
+  <div style="display:flex;gap:16px;flex-wrap:wrap;">
 
+    <!-- LEFT: 3 charts in ONE card -->
+    <div style="flex:2;min-width:300px;background:#1e293b;border-radius:10px;padding:16px;">
+      <h3 style="color:#f1f5f9;margin:0 0 12px;font-size:1rem;">📊 Business Analytics</h3>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;">
+        <div style="flex:1;min-width:180px;">
+          <div style="color:#94a3b8;font-size:.75rem;margin-bottom:4px;">Sales vs Purchases</div>
+          <div style="position:relative;height:150px;"><canvas id="salesChart"></canvas></div>
+        </div>
+        <div style="flex:1;min-width:180px;">
+          <div style="color:#94a3b8;font-size:.75rem;margin-bottom:4px;">Division Stock</div>
+          <div style="position:relative;height:150px;"><canvas id="divisionChart"></canvas></div>
+        </div>
+        <div style="flex:1;min-width:180px;">
+          <div style="color:#94a3b8;font-size:.75rem;margin-bottom:4px;">Top Products</div>
+          <div style="position:relative;height:150px;"><canvas id="topProductsChart"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: division status + top products -->
+    <div style="flex:1;min-width:260px;background:#1e293b;border-radius:10px;padding:16px;">
+      <h3 style="color:#f1f5f9;margin:0 0 10px;font-size:1rem;">🏢 Division Status</h3>
+      <table style="width:100%;border-collapse:collapse;font-size:.85rem;">
+        <tr style="color:#94a3b8;text-align:left;border-bottom:1px solid #334155;">
+          <th style="padding:6px 4px;">Division</th><th style="padding:6px;">Code</th><th style="padding:6px;">Status</th></tr>
+        {% for div in divisions %}
+        <tr style="border-bottom:1px solid #334155;">
+          <td style="padding:6px 4px;color:#f1f5f9;">{{ div.name }}</td>
+          <td style="padding:6px;color:#94a3b8;">{{ div.code }}</td>
+          <td style="padding:6px;"><span style="background:#10b981;color:#fff;padding:2px 8px;border-radius:10px;font-size:.7rem;">Active</span></td>
+        </tr>
+        {% endfor %}
+      </table>
+      <h3 style="color:#f1f5f9;margin:16px 0 8px;font-size:1rem;">📦 Top Products</h3>
+      <ul id="top-list" style="list-style:none;padding:0;margin:0;font-size:.85rem;color:#cbd5e1;">
+        <li style="color:#64748b;">Loading…</li>
+      </ul>
+    </div>
+
+  </div>
 </div>
-{% endblock %}
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
@@ -75,38 +77,34 @@ async function buildDashboard(){
     ]);
     if(c.error){ console.error(c.error); return; }
 
-    // KPIs
     const totalStock = (c.divisions||[]).reduce((s,d)=>s+(d.total||0),0);
     const revenue    = (c.sales||[]).reduce((s,x)=>s+(x.total||0),0);
     document.getElementById('kpi-stock').textContent = totalStock;
     document.getElementById('kpi-rev').textContent   = 'Tk '+revenue.toLocaleString();
     document.getElementById('kpi-low').textContent   = (a.total_alerts||0);
 
-    // Top products list (right card)
     const ul = document.getElementById('top-list');
     ul.innerHTML = (c.top_products||[]).map(p=>
-      '<li class="flex justify-between"><span>'+p.name+'</span><b class="mono">'+p.qty+'</b></li>').join('')
-      || '<li class="text-gray-400">No stock yet.</li>';
+      '<li style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid #334155;"><span>'+p.name+'</span><b style="color:#6366f1;">'+p.qty+'</b></li>').join('')
+      || '<li style="color:#64748b;">No stock yet.</li>';
 
     if(typeof Chart==='undefined'){ console.warn('Chart.js CDN blocked'); return; }
 
-    // 1) Sales vs Purchases
     const months=[...new Set([...(c.sales||[]).map(s=>s.month),...(c.purchases||[]).map(p=>p.month)])].sort();
-    new Chart(salesChart,{type:'bar',data:{labels:months,datasets:[
+    new Chart(document.getElementById('salesChart'),{type:'bar',data:{labels:months,datasets:[
       {label:'Sales',data:months.map(m=>(c.sales.find(s=>s.month===m)||{}).total||0),backgroundColor:'#3b82f6'},
       {label:'Purch',data:months.map(m=>(c.purchases.find(p=>p.month===m)||{}).total||0),backgroundColor:'#10b981'}]},
-      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{font:{size:9}}},y:{ticks:{font:{size:9}}}}}});
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{font:{size:8},color:'#94a3b8'}},y:{ticks:{font:{size:8},color:'#94a3b8'}}}}});
 
-    // 2) Division doughnut
-    new Chart(divisionChart,{type:'doughnut',data:{labels:(c.divisions||[]).map(d=>d.name),
+    new Chart(document.getElementById('divisionChart'),{type:'doughnut',data:{labels:(c.divisions||[]).map(d=>d.name),
       datasets:[{data:(c.divisions||[]).map(d=>d.total),backgroundColor:['#3b82f6','#10b981','#f59e0b','#ef4444','#8b5cf6']}]},
-      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:9},boxWidth:8}}}}});
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:8},boxWidth:8,color:'#94a3b8'}}}}});
 
-    // 3) Top products horizontal
-    new Chart(topProductsChart,{type:'bar',data:{labels:(c.top_products||[]).map(p=>p.name),
+    new Chart(document.getElementById('topProductsChart'),{type:'bar',data:{labels:(c.top_products||[]).map(p=>p.name),
       datasets:[{data:(c.top_products||[]).map(p=>p.qty),backgroundColor:'#6366f1'}]},
-      options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{font:{size:9}}},y:{ticks:{font:{size:8}}}}}});
+      options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{font:{size:8},color:'#94a3b8'}},y:{ticks:{font:{size:7},color:'#94a3b8'}}}}});
   }catch(e){ console.error('Dashboard:',e); }
 }
 if(document.getElementById('salesChart')) buildDashboard();
 </script>
+{% endblock %}
