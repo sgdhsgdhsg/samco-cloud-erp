@@ -1,0 +1,102 @@
+from flask import Blueprint, render_template, request, redirect, url_for, flash, session, make_response
+from app.models import db, RawMaterial, RawReceipt, RawIssue, Unit, Category, Supplier, Warehouse, Division
+from datetime import datetime
+
+bp = Blueprint('raw_materials', __name__, url_prefix='/raw-materials')
+
+@bp.route('/')
+def index():
+    materials = RawMaterial.query.order_by(RawMaterial.name).all()
+    total_value = sum(m.current_qty * m.unit_cost for m in materials)
+    low_stock = [m for m in materials if m.current_qty <= m.reorder_level]
+    return render_template('raw_materials.html', nav='raw_materials',
+        materials=materials, total_value=total_value, low_stock=low_stock,
+        units=Unit.query.all(), categories=Category.query.all(),
+        suppliers=Supplier.query.all(), warehouses=Warehouse.query.all(),
+        receipts=RawReceipt.query.order_by(RawReceipt.receipt_date.desc()).limit(20).all(),
+        issues=RawIssue.query.order_by(RawIssue.issue_date.desc()).limit(20).all(),
+        user=session.get('username'))
+
+@bp.post('/add_material')
+def add_material():
+    name = request.form.get('name', '').strip()
+    sku = request.form.get('sku', '').strip()
+    if not name or not sku:
+        flash('Name and SKU required', 'error')
+        return redirect(url_for('raw_materials.index'))
+    if RawMaterial.query.filter_by(sku=sku).first():
+        flash(f'SKU {sku} already exists', 'error')
+        return redirect(url_for('raw_materials.index'))
+    m = RawMaterial(
+        name=name, sku=sku,
+        unit_id=request.form.get('unit_id') or None,
+        category_id=request.form.get('category_id') or None,
+        supplier_id=request.form.get('supplier_id') or None,
+        warehouse_id=request.form.get('warehouse_id') or None,
+        reorder_level=float(request.form.get('reorder_level') or 0),
+        min_stock=float(request.form.get('min_stock') or 0),
+        unit_cost=float(request.form.get('unit_cost') or 0)
+    )
+    db.session.add(m); db.session.commit()
+    flash(f'Raw Material "{name}" added', 'ok')
+    return redirect(url_for('raw_materials.index'))
+
+@bp.post('/receipt')
+def receipt():
+    rm_id = request.form.get('raw_material_id')
+    qty = float(request.form.get('qty') or 0)
+    if not rm_id or qty <= 0:
+        flash('Material and quantity required', 'error')
+        return redirect(url_for('raw_materials.index'))
+    rm = RawMaterial.query.get(rm_id)
+    if not rm:
+        flash('Material not found', 'error')
+        return redirect(url_for('raw_materials.index'))
+    unit_cost = float(request.form.get('unit_cost') or rm.unit_cost)
+    r = RawReceipt(
+        raw_material_id=rm_id, qty=qty, unit_cost=unit_cost,
+        total_cost=qty * unit_cost,
+        supplier_id=request.form.get('supplier_id') or rm.supplier_id,
+        batch_no=request.form.get('batch_no', '').strip(),
+        warehouse_id=request.form.get('warehouse_id') or rm.warehouse_id,
+        notes=request.form.get('notes', '').strip(),
+        created_by=session.get('user_id')
+    )
+    rm.current_qty = (rm.current_qty or 0) + qty
+    rm.unit_cost = unit_cost
+    db.session.add(r); db.session.commit()
+    flash(f'Receipt: +{qty} {rm.name} (Batch: {r.batch_no or "N/A"})', 'ok')
+    return redirect(url_for('raw_materials.index'))
+
+@bp.post('/issue')
+def issue():
+    rm_id = request.form.get('raw_material_id')
+    qty = float(request.form.get('qty') or 0)
+    if not rm_id or qty <= 0:
+        flash('Material and quantity required', 'error')
+        return redirect(url_for('raw_materials.index'))
+    rm = RawMaterial.query.get(rm_id)
+    if not rm:
+        flash('Material not found', 'error')
+        return redirect(url_for('raw_materials.index'))
+    if (rm.current_qty or 0) < qty:
+        flash(f'Insufficient stock! Available: {rm.current_qty}', 'error')
+        return redirect(url_for('raw_materials.index'))
+    i = RawIssue(
+        raw_material_id=rm_id, qty=qty,
+        warehouse_id=request.form.get('warehouse_id') or rm.warehouse_id,
+        notes=request.form.get('notes', '').strip(),
+        created_by=session.get('user_id')
+    )
+    rm.current_qty = (rm.current_qty or 0) - qty
+    db.session.add(i); db.session.commit()
+    flash(f'Issue: -{qty} {rm.name} → Production', 'ok')
+    return redirect(url_for('raw_materials.index'))
+
+@bp.post('/delete_material/<int:mid>')
+def delete_material(mid):
+    m = RawMaterial.query.get(mid)
+    if m:
+        db.session.delete(m); db.session.commit()
+        flash(f'Deleted {m.name}', 'ok')
+    return redirect(url_for('raw_materials.index'))

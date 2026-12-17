@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block crumb %}Raw Materials{% endblock %}
+{% block content %}
+<div style="padding:20px;">
+  <h1 style="color:#f1f5f9;margin-bottom:20px;">📦 Raw Materials</h1>
+
+  <!-- KPI -->
+  <div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:20px;">
+    <div style="flex:1;min-width:140px;background:#1e293b;border-left:4px solid #3b82f6;border-radius:10px;padding:14px;">
+      <div style="color:#94a3b8;font-size:.8rem;">Total Materials</div>
+      <div style="color:#f1f5f9;font-size:1.8rem;font-weight:700;">{{ materials|length }}</div>
+    </div>
+    <div style="flex:1;min-width:140px;background:#1e293b;border-left:4px solid #10b981;border-radius:10px;padding:14px;">
+      <div style="color:#94a3b8;font-size:.8rem;">Stock Value</div>
+      <div style="color:#10b981;font-size:1.8rem;font-weight:700;">{{ "%.2f"|format(total_value) }}</div>
+    </div>
+    <div style="flex:1;min-width:140px;background:#1e293b;border-left:4px solid #ef4444;border-radius:10px;padding:14px;">
+      <div style="color:#94a3b8;font-size:.8rem;">Low Stock</div>
+      <div style="color:#ef4444;font-size:1.8rem;font-weight:700;">{{ low_stock|length }}</div>
+    </div>
+  </div>
+
+  <!-- MASTER TABLE -->
+  <div style="background:#1e293b;border-radius:10px;padding:16px;margin-bottom:16px;">
+    <h2 style="color:#f1f5f9;margin:0 0 12px;">📋 Raw Material Master</h2>
+    <form method="post" action="{{ url_for('raw_materials.add_material') }}" style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1fr 1fr auto;gap:8px;margin-bottom:12px;">
+      <input name="name" placeholder="Material name" required style="padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;">
+      <input name="sku" placeholder="SKU" required style="padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;">
+      <select name="unit_id" style="padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;">
+        <option value="">Unit</option>
+        {% for u in units %}<option value="{{ u.id }}">{{ u.name }}</option>{% endfor %}
+      </select>
+      <select name="category_id" style="padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;">
+        <option value="">Category</option>
+        {% for c in categories %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}
+      </select>
+      <input name="reorder_level" placeholder="Reorder lvl" type="number" step="0.01" style="padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;">
+      <input name="unit_cost" placeholder="Unit cost" type="number" step="0.01" style="padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;">
+      <button type="submit" style="padding:8px 16px;background:#0ea5e9;color:white;border:none;border-radius:6px;cursor:pointer;">Add</button>
+    </form>
+    <table style="width:100%;border-collapse:collapse;font-size:.85rem;">
+      <tr style="color:#94a3b8;border-bottom:1px solid #334155;">
+        <th style="padding:8px;text-align:left;">Name</th><th style="padding:8px;">SKU</th><th style="padding:8px;">Unit</th>
+        <th style="padding:8px;">Category</th><th style="padding:8px;text-align:right;">Qty</th>
+        <th style="padding:8px;text-align:right;">Cost</th><th style="padding:8px;text-align:right;">Value</th>
+        <th style="padding:8px;">Status</th><th style="padding:8px;">Action</th>
+      </tr>
+      {% for m in materials %}
+      <tr style="border-bottom:1px solid #334155;">
+        <td style="padding:8px;color:#f1f5f9;">{{ m.name }}</td>
+        <td style="padding:8px;color:#94a3b8;">{{ m.sku }}</td>
+        <td style="padding:8px;color:#94a3b8;">{{ m.unit.name if m.unit else '-' }}</td>
+        <td style="padding:8px;color:#94a3b8;">{{ m.category.name if m.category else '-' }}</td>
+        <td style="padding:8px;color:#f1f5f9;text-align:right;">{{ "%.2f"|format(m.current_qty or 0) }}</td>
+        <td style="padding:8px;color:#94a3b8;text-align:right;">{{ "%.2f"|format(m.unit_cost or 0) }}</td>
+        <td style="padding:8px;color:#10b981;text-align:right;">{{ "%.2f"|format((m.current_qty or 0) * (m.unit_cost or 0)) }}</td>
+        <td style="padding:8px;">
+          {% if (m.current_qty or 0) <= (m.reorder_level or 0) %}
+            <span style="background:#ef4444;color:white;padding:2px 8px;border-radius:10px;font-size:.7rem;">Low</span>
+          {% elif (m.current_qty or 0) == 0 %}
+            <span style="background:#64748b;color:white;padding:2px 8px;border-radius:10px;font-size:.7rem;">Empty</span>
+          {% else %}
+            <span style="background:#10b981;color:white;padding:2px 8px;border-radius:10px;font-size:.7rem;">OK</span>
+          {% endif %}
+        </td>
+        <td style="padding:8px;">
+          <form method="post" action="{{ url_for('raw_materials.delete_material', mid=m.id) }}" style="display:inline;">
+            <button type="submit" style="background:#ef4444;color:white;border:none;padding:4px 8px;border-radius:4px;cursor:pointer;font-size:.75rem;">Delete</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </table>
+  </div>
+
+  <!-- RECEIPT + ISSUE (side by side) -->
+  <div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:16px;">
+    <!-- RECEIPT -->
+    <div style="flex:1;min-width:300px;background:#1e293b;border-radius:10px;padding:16px;">
+      <h2 style="color:#f1f5f9;margin:0 0 12px;">📥 Receipt (GRN)</h2>
+      <form method="post" action="{{ url_for('raw_materials.receipt') }}" style="display:flex;flex-direction:column;gap:8px;">
+        <select name="raw_material_id" required style="padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;">
+          <option value="">-- Select Material --</option>
+          {% for m in materials %}<option value="{{ m.id }}">{{ m.name }} ({{ m.sku }}) - Stock: {{ "%.2f"|format(m.current_qty or 0) }}</option>{% endfor %}
+        </select>
+        <input name="qty" placeholder="Quantity received" type="number" step="0.01" required style="padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;">
+        <input name="unit_cost" placeholder="Unit cost" type="number" step="0.01" style="padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;">
+        <input name="batch_no" placeholder="Batch / Lot number" style="padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;">
+        <input name="notes" placeholder="Notes (optional)" style="padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;">
+        <button type="submit" style="padding:10px;background:#10b981;color:white;border:none;border-radius:6px;cursor:pointer;font-weight:600;">+ Record Receipt</button>
+      </form>
+    </div>
+    <!-- ISSUE -->
+    <div style="flex:1;min-width:300px;background:#1e293b;border-radius:10px;padding:16px;">
+      <h2 style="color:#f1f5f9;margin:0 0 12px;">🏭 Issue to Production</h2>
+      <form method="post" action="{{ url_for('raw_materials.issue') }}" style="display:flex;flex-direction:column;gap:8px;">
+        <select name="raw_material_id" required style="padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;">
+          <option value="">-- Select Material --</option>
+          {% for m in materials %}<option value="{{ m.id }}">{{ m.name }} ({{ m.sku }}) - Stock: {{ "%.2f"|format(m.current_qty or 0) }}</option>{% endfor %}
+        </select>
+        <input name="qty" placeholder="Quantity to issue" type="number" step="0.01" required style="padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;">
+        <input name="notes" placeholder="Production order / notes" style="padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;">
+        <button type="submit" style="padding:10px;background:#f59e0b;color:white;border:none;border-radius:6px;cursor:pointer;font-weight:600;">- Issue to Production</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- RECENT TRANSACTIONS -->
+  <div style="background:#1e293b;border-radius:10px;padding:16px;">
+    <h2 style="color:#f1f5f9;margin:0 0 12px;">📜 Recent Transactions</h2>
+    <div style="display:flex;gap:16px;flex-wrap:wrap;">
+      <div style="flex:1;min-width:280px;">
+        <h3 style="color:#10b981;font-size:.9rem;margin-bottom:8px;">📥 Receipts</h3>
+        {% for r in receipts %}
+        <div style="padding:6px 0;border-bottom:1px solid #334155;font-size:.8rem;color:#cbd5e1;">
+          <b style="color:#f1f5f9;">+{{ "%.2f"|format(r.qty) }}</b> {{ r.raw_material.name if r.raw_material else '?' }}
+          <span style="color:#64748b;">· {{ r.batch_no or '-' }} · {{ r.receipt_date.strftime('%d %b %H:%M') if r.receipt_date else '' }}</span>
+        </div>
+        {% else %}<div style="color:#64748b;font-size:.8rem;">No receipts yet.</div>{% endfor %}
+      </div>
+      <div style="flex:1;min-width:280px;">
+        <h3 style="color:#f59e0b;font-size:.9rem;margin-bottom:8px;">🏭 Issues</h3>
+        {% for i in issues %}
+        <div style="padding:6px 0;border-bottom:1px solid #334155;font-size:.8rem;color:#cbd5e1;">
+          <b style="color:#f1f5f9;">-{{ "%.2f"|format(i.qty) }}</b> {{ i.raw_material.name if i.raw_material else '?' }}
+          <span style="color:#64748b;">· {{ i.issue_date.strftime('%d %b %H:%M') if i.issue_date else '' }}</span>
+        </div>
+        {% else %}<div style="color:#64748b;font-size:.8rem;">No issues yet.</div>{% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
