@@ -1,157 +1,112 @@
 {% extends "base.html" %}
-
-{% block page_title %}🌐 SAMCO Group — All Divisions
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<script>
-async function loadCharts() {
-    try {
-        const res = await fetch('/api/charts');
-        const data = await res.json(); if (typeof Chart === 'undefined') { document.querySelectorAll('canvas').forEach(cv=>cv.parentElement.innerHTML='<p style="color:#f59e0b;padding:12px">Chart.js CDN blocked/offline</p>'); return; }
-        if (data.error) { document.querySelectorAll('canvas').forEach(cv=>cv.parentElement.innerHTML='<p style="color:#ef4444;padding:12px">API error: '+data.error+'</p>'); return; }
-        
-        // Sales vs Purchases bar chart
-        const months = [...new Set([...data.sales.map(s=>s.month), ...data.purchases.map(p=>p.month)])].sort();
-        new Chart(document.getElementById('salesChart'), {
-            type: 'bar',
-            data: {
-                labels: months,
-                datasets: [
-                    { label: 'Sales (Tk)', data: months.map(m => (data.sales.find(s=>s.month===m)||{}).total||0), backgroundColor: '#3b82f6' },
-                    { label: 'Purchases (Tk)', data: months.map(m => (data.purchases.find(p=>p.month===m)||{}).total||0), backgroundColor: '#10b981' }
-                ]
-            },
-            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
-        });
-        
-        // Division doughnut
-        new Chart(document.getElementById('divisionChart'), {
-            type: 'doughnut',
-            data: {
-                labels: data.divisions.map(d=>d.name),
-                datasets: [{ data: data.divisions.map(d=>d.total), backgroundColor: ['#3b82f6','#10b981','#f59e0b','#ef4444','#8b5cf6'] }]
-            },
-            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
-        });
-        
-        // Top products horizontal bar
-        new Chart(document.getElementById('topProductsChart'), {
-            type: 'bar',
-            data: {
-                labels: data.top_products.map(p=>p.name),
-                datasets: [{ label: 'Stock Qty', data: data.top_products.map(p=>p.qty), backgroundColor: '#6366f1' }]
-            },
-            options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
-        });
-    } catch(e) { document.querySelectorAll('canvas').forEach(cv=>cv.parentElement.innerHTML='<p style="color:#ef4444;padding:12px">Chart error: '+e+'</p>'); console.error(e); }
-}
-if (document.getElementById('salesChart')) loadCharts();
-</script>
-{% endblock %}
-
+{% block page_title %}🌐 SAMCO Group — All Divisions{% endblock %}
 {% block content %}
-<div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
-    <div class="bg-white p-6 rounded-lg shadow-sm border-l-4 border-blue-500">
-        <h3 class="text-gray-500 text-sm font-medium">Total Divisions</h3>
-        <p class="text-3xl font-bold text-gray-800">{{ divisions|length }}</p>
-    </div>
-    <div class="bg-white p-6 rounded-lg shadow-sm border-l-4 border-green-500">
-        <h3 class="text-gray-500 text-sm font-medium">System Status</h3>
-        <p class="text-3xl font-bold text-green-600">Online</p>
-    </div>
-    <div class="bg-white p-6 rounded-lg shadow-sm border-l-4 border-purple-500">
-        <h3 class="text-gray-500 text-sm font-medium">Database</h3>
-        <p class="text-3xl font-bold text-gray-800">PostgreSQL</p>
-    </div>
+
+<!-- KPI ROW -->
+<div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+  <div class="bg-white p-5 rounded-lg shadow-sm border-l-4 border-blue-500">
+    <h3 class="text-gray-500 text-sm font-medium">Divisions</h3>
+    <p class="text-3xl font-bold text-gray-800">{{ divisions|length }}</p>
+  </div>
+  <div class="bg-white p-5 rounded-lg shadow-sm border-l-4 border-green-500">
+    <h3 class="text-gray-500 text-sm font-medium">Total Stock</h3>
+    <p class="text-3xl font-bold text-green-600" id="kpi-stock">–</p>
+  </div>
+  <div class="bg-white p-5 rounded-lg shadow-sm border-l-4 border-purple-500">
+    <h3 class="text-gray-500 text-sm font-medium">Revenue (6mo)</h3>
+    <p class="text-3xl font-bold text-purple-600" id="kpi-rev">–</p>
+  </div>
+  <div class="bg-white p-5 rounded-lg shadow-sm border-l-4 border-red-500">
+    <h3 class="text-gray-500 text-sm font-medium">Low Stock</h3>
+    <p class="text-3xl font-bold text-red-600" id="kpi-low">–</p>
+  </div>
 </div>
 
+<!-- MAIN: charts card (left) + info card (right) -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
-<!-- Charts Section -->
-<div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-    <div class="bg-white p-6 rounded-lg shadow-sm">
-        <h3 class="text-lg font-semibold text-gray-800 mb-4">📊 Sales vs Purchases (Last 6 Months)</h3>
-        <div style="position:relative;height:260px"><canvas id="salesChart"></canvas></div>
+  <!-- LEFT: 3 charts in ONE card, side-by-side -->
+  <div class="lg:col-span-2 bg-white p-5 rounded-lg shadow-sm">
+    <h3 class="text-lg font-semibold text-gray-800 mb-3">📊 Business Analytics</h3>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div>
+        <p class="text-xs text-gray-500 mb-1">Sales vs Purchases</p>
+        <div style="position:relative;height:150px"><canvas id="salesChart"></canvas></div>
+      </div>
+      <div>
+        <p class="text-xs text-gray-500 mb-1">Division Stock</p>
+        <div style="position:relative;height:150px"><canvas id="divisionChart"></canvas></div>
+      </div>
+      <div>
+        <p class="text-xs text-gray-500 mb-1">Top Products</p>
+        <div style="position:relative;height:150px"><canvas id="topProductsChart"></canvas></div>
+      </div>
     </div>
-    <div class="bg-white p-6 rounded-lg shadow-sm">
-        <h3 class="text-lg font-semibold text-gray-800 mb-4">🥧 Division-wise Stock</h3>
-        <div style="position:relative;height:260px"><canvas id="divisionChart"></canvas></div>
-    </div>
-</div>
-<div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-    <div class="bg-white p-6 rounded-lg shadow-sm">
-    <h3 class="text-lg font-semibold text-gray-800 mb-4">📈 Top 5 Products by Stock</h3>
-    <div style="position:relative;height:220px"><canvas id="topProductsChart"></canvas></div>
-</div>
-<div class="bg-white rounded-lg shadow-sm overflow-hidden">
-    <div class="px-6 py-4 border-b border-gray-200">
-        <h3 class="text-lg font-semibold text-gray-800">🏢 Division Live Status</h3>
-    </div>
-    <table class="min-w-full divide-y divide-gray-200">
-        <thead class="bg-gray-50">
-            <tr>
-                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Division</th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Code</th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-            </tr>
-        </thead>
-        <tbody class="bg-white divide-y divide-gray-200">
-            {% for div in divisions %}
-            <tr>
-                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{{ div.name }}</td>
-                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{{ div.code }}</td>
-                <td class="px-6 py-4 whitespace-nowrap">
-                    <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">
-                        🟢 Active
-                    </span>
-                </td>
-            </tr>
-            {% endfor %}
-        </tbody>
+  </div>
+
+  <!-- RIGHT: division status + top products list -->
+  <div class="bg-white p-5 rounded-lg shadow-sm">
+    <h3 class="text-lg font-semibold text-gray-800 mb-3">🏢 Division Status</h3>
+    <table class="min-w-full text-sm">
+      <thead><tr class="text-gray-500 uppercase text-xs border-b">
+        <th class="py-2 text-left">Division</th><th class="py-2 text-left">Code</th><th class="py-2 text-left">Status</th></tr></thead>
+      <tbody class="divide-y">
+      {% for div in divisions %}
+        <tr><td class="py-2 font-medium text-gray-900">{{ div.name }}</td>
+            <td class="py-2 text-gray-500">{{ div.code }}</td>
+            <td class="py-2"><span class="px-2 text-xs rounded-full bg-green-100 text-green-800">🟢 Active</span></td></tr>
+      {% endfor %}
+      </tbody>
     </table>
+    <h3 class="text-lg font-semibold text-gray-800 mt-5 mb-2">📦 Top Products</h3>
+    <ul id="top-list" class="space-y-1 text-sm text-gray-700"><li class="text-gray-400">Loading…</li></ul>
+  </div>
+
 </div>
+{% endblock %}
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
-async function loadCharts() {
-    try {
-        const res = await fetch('/api/charts');
-        const data = await res.json(); if (typeof Chart === 'undefined') { document.querySelectorAll('canvas').forEach(cv=>cv.parentElement.innerHTML='<p style="color:#f59e0b;padding:12px">Chart.js CDN blocked/offline</p>'); return; }
-        if (data.error) { document.querySelectorAll('canvas').forEach(cv=>cv.parentElement.innerHTML='<p style="color:#ef4444;padding:12px">API error: '+data.error+'</p>'); return; }
-        
-        // Sales vs Purchases bar chart
-        const months = [...new Set([...data.sales.map(s=>s.month), ...data.purchases.map(p=>p.month)])].sort();
-        new Chart(document.getElementById('salesChart'), {
-            type: 'bar',
-            data: {
-                labels: months,
-                datasets: [
-                    { label: 'Sales (Tk)', data: months.map(m => (data.sales.find(s=>s.month===m)||{}).total||0), backgroundColor: '#3b82f6' },
-                    { label: 'Purchases (Tk)', data: months.map(m => (data.purchases.find(p=>p.month===m)||{}).total||0), backgroundColor: '#10b981' }
-                ]
-            },
-            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
-        });
-        
-        // Division doughnut
-        new Chart(document.getElementById('divisionChart'), {
-            type: 'doughnut',
-            data: {
-                labels: data.divisions.map(d=>d.name),
-                datasets: [{ data: data.divisions.map(d=>d.total), backgroundColor: ['#3b82f6','#10b981','#f59e0b','#ef4444','#8b5cf6'] }]
-            },
-            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
-        });
-        
-        // Top products horizontal bar
-        new Chart(document.getElementById('topProductsChart'), {
-            type: 'bar',
-            data: {
-                labels: data.top_products.map(p=>p.name),
-                datasets: [{ label: 'Stock Qty', data: data.top_products.map(p=>p.qty), backgroundColor: '#6366f1' }]
-            },
-            options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
-        });
-    } catch(e) { document.querySelectorAll('canvas').forEach(cv=>cv.parentElement.innerHTML='<p style="color:#ef4444;padding:12px">Chart error: '+e+'</p>'); console.error(e); }
+async function buildDashboard(){
+  try{
+    const [c,a] = await Promise.all([
+      fetch('/api/charts').then(r=>r.json()),
+      fetch('/check_alerts').then(r=>r.json()).catch(()=>({total_alerts:0}))
+    ]);
+    if(c.error){ console.error(c.error); return; }
+
+    // KPIs
+    const totalStock = (c.divisions||[]).reduce((s,d)=>s+(d.total||0),0);
+    const revenue    = (c.sales||[]).reduce((s,x)=>s+(x.total||0),0);
+    document.getElementById('kpi-stock').textContent = totalStock;
+    document.getElementById('kpi-rev').textContent   = 'Tk '+revenue.toLocaleString();
+    document.getElementById('kpi-low').textContent   = (a.total_alerts||0);
+
+    // Top products list (right card)
+    const ul = document.getElementById('top-list');
+    ul.innerHTML = (c.top_products||[]).map(p=>
+      '<li class="flex justify-between"><span>'+p.name+'</span><b class="mono">'+p.qty+'</b></li>').join('')
+      || '<li class="text-gray-400">No stock yet.</li>';
+
+    if(typeof Chart==='undefined'){ console.warn('Chart.js CDN blocked'); return; }
+
+    // 1) Sales vs Purchases
+    const months=[...new Set([...(c.sales||[]).map(s=>s.month),...(c.purchases||[]).map(p=>p.month)])].sort();
+    new Chart(salesChart,{type:'bar',data:{labels:months,datasets:[
+      {label:'Sales',data:months.map(m=>(c.sales.find(s=>s.month===m)||{}).total||0),backgroundColor:'#3b82f6'},
+      {label:'Purch',data:months.map(m=>(c.purchases.find(p=>p.month===m)||{}).total||0),backgroundColor:'#10b981'}]},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{font:{size:9}}},y:{ticks:{font:{size:9}}}}}});
+
+    // 2) Division doughnut
+    new Chart(divisionChart,{type:'doughnut',data:{labels:(c.divisions||[]).map(d=>d.name),
+      datasets:[{data:(c.divisions||[]).map(d=>d.total),backgroundColor:['#3b82f6','#10b981','#f59e0b','#ef4444','#8b5cf6']}]},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:9},boxWidth:8}}}}});
+
+    // 3) Top products horizontal
+    new Chart(topProductsChart,{type:'bar',data:{labels:(c.top_products||[]).map(p=>p.name),
+      datasets:[{data:(c.top_products||[]).map(p=>p.qty),backgroundColor:'#6366f1'}]},
+      options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{font:{size:9}}},y:{ticks:{font:{size:8}}}}}});
+  }catch(e){ console.error('Dashboard:',e); }
 }
-if (document.getElementById('salesChart')) loadCharts();
+if(document.getElementById('salesChart')) buildDashboard();
 </script>
-{% endblock %}
