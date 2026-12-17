@@ -171,6 +171,51 @@ def api_charts():
     except Exception as e:
         return jsonify({'error': str(e)}), 500
 
+
+def seed_full_data():
+    from datetime import datetime, timedelta
+    with app.app_context():
+        init_database()  # products + divisions + users (idempotent)
+        # Inventory
+        for p in Product.query.all():
+            if not Inventory.query.filter_by(product_id=p.id).first():
+                qty = 100 if 'Tablet' in p.name else 50
+                db.session.add(Inventory(product_id=p.id, quantity=qty,
+                                         last_updated=datetime.utcnow()))
+        db.session.commit()
+        # Supplier
+        sup = Supplier.query.first()
+        if not sup:
+            sup = Supplier(name='ABC Pharma', contact='01711111111', address='Dhaka')
+            db.session.add(sup); db.session.commit()
+        # Sales (12 records, last 6 months)
+        wh = Division.query.filter_by(code='WH').first()
+        admin = User.query.filter_by(username='admin').first()
+        for i in range(12):
+            inv_no = f'INV-2026-{i+1:03d}'
+            if not Sale.query.filter_by(invoice_no=inv_no).first():
+                db.session.add(Sale(invoice_no=inv_no, customer=f'Customer {i+1}',
+                    sale_date=datetime.utcnow()-timedelta(days=i*15),
+                    total=500+i*100, division_id=wh.id, created_by=admin.id))
+        db.session.commit()
+        # Purchases (8 records)
+        for i in range(8):
+            po = f'PO-2026-{i+1:03d}'
+            if not Purchase.query.filter_by(po_number=po).first():
+                db.session.add(Purchase(po_number=po, supplier_id=sup.id,
+                    purchase_date=datetime.utcnow()-timedelta(days=i*20),
+                    total=1000+i*200, status='received', created_by=admin.id))
+        db.session.commit()
+        return {'products':Product.query.count(), 'inventory':Inventory.query.count(),
+                'sales':Sale.query.count(), 'purchases':Purchase.query.count()}
+
+@app.route('/seed_data')
+def seed_data():
+    try:
+        return jsonify({'status':'success','counts':seed_full_data()})
+    except Exception as e:
+        return jsonify({'status':'error','message':str(e)}), 500
+
 if __name__=='__main__':
     port = int(os.environ.get('PORT', 8080))
     debug = os.environ.get('FLASK_DEBUG', '1') == '1'
