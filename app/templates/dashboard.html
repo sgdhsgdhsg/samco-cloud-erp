@@ -20,7 +20,7 @@ async function loadCharts() {
                     { label: 'Purchases (Tk)', data: months.map(m => (data.purchases.find(p=>p.month===m)||{}).total||0), backgroundColor: '#10b981' }
                 ]
             },
-            options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
         });
         
         // Division doughnut
@@ -30,7 +30,7 @@ async function loadCharts() {
                 labels: data.divisions.map(d=>d.name),
                 datasets: [{ data: data.divisions.map(d=>d.total), backgroundColor: ['#3b82f6','#10b981','#f59e0b','#ef4444','#8b5cf6'] }]
             },
-            options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
         });
         
         // Top products horizontal bar
@@ -40,7 +40,7 @@ async function loadCharts() {
                 labels: data.top_products.map(p=>p.name),
                 datasets: [{ label: 'Stock Qty', data: data.top_products.map(p=>p.qty), backgroundColor: '#6366f1' }]
             },
-            options: { indexAxis: 'y', responsive: true, plugins: { legend: { display: false } } }
+            options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
         });
     } catch(e) { document.querySelectorAll('canvas').forEach(cv=>cv.parentElement.innerHTML='<p style="color:#ef4444;padding:12px">Chart error: '+e+'</p>'); console.error(e); }
 }
@@ -69,16 +69,17 @@ if (document.getElementById('salesChart')) loadCharts();
 <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
     <div class="bg-white p-6 rounded-lg shadow-sm">
         <h3 class="text-lg font-semibold text-gray-800 mb-4">📊 Sales vs Purchases (Last 6 Months)</h3>
-        <canvas id="salesChart" height="200"></canvas>
+        <div style="position:relative;height:260px"><canvas id="salesChart"></canvas></div>
     </div>
     <div class="bg-white p-6 rounded-lg shadow-sm">
         <h3 class="text-lg font-semibold text-gray-800 mb-4">🥧 Division-wise Stock</h3>
-        <canvas id="divisionChart" height="200"></canvas>
+        <div style="position:relative;height:260px"><canvas id="divisionChart"></canvas></div>
     </div>
 </div>
-<div class="bg-white p-6 rounded-lg shadow-sm mb-6">
+<div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+    <div class="bg-white p-6 rounded-lg shadow-sm">
     <h3 class="text-lg font-semibold text-gray-800 mb-4">📈 Top 5 Products by Stock</h3>
-    <canvas id="topProductsChart" height="100"></canvas>
+    <div style="position:relative;height:220px"><canvas id="topProductsChart"></canvas></div>
 </div>
 <div class="bg-white rounded-lg shadow-sm overflow-hidden">
     <div class="px-6 py-4 border-b border-gray-200">
@@ -127,7 +128,7 @@ async function loadCharts() {
                     { label: 'Purchases (Tk)', data: months.map(m => (data.purchases.find(p=>p.month===m)||{}).total||0), backgroundColor: '#10b981' }
                 ]
             },
-            options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
         });
         
         // Division doughnut
@@ -137,7 +138,7 @@ async function loadCharts() {
                 labels: data.divisions.map(d=>d.name),
                 datasets: [{ data: data.divisions.map(d=>d.total), backgroundColor: ['#3b82f6','#10b981','#f59e0b','#ef4444','#8b5cf6'] }]
             },
-            options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
         });
         
         // Top products horizontal bar
@@ -147,7 +148,7 @@ async function loadCharts() {
                 labels: data.top_products.map(p=>p.name),
                 datasets: [{ label: 'Stock Qty', data: data.top_products.map(p=>p.qty), backgroundColor: '#6366f1' }]
             },
-            options: { indexAxis: 'y', responsive: true, plugins: { legend: { display: false } } }
+            options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
         });
     } catch(e) { document.querySelectorAll('canvas').forEach(cv=>cv.parentElement.innerHTML='<p style="color:#ef4444;padding:12px">Chart error: '+e+'</p>'); console.error(e); }
 }
