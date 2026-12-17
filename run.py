@@ -153,13 +153,13 @@ def api_charts():
         div_stock = db.session.query(
             Division.name,
             func.sum(Inventory.quantity).label('total')
-        ).join(Product).join(Inventory).group_by(Division.name).all()
+        ).select_from(Inventory).join(Product).join(Division).group_by(Division.name).all()
         
         # Top 5 products by stock
         top_products = db.session.query(
             Product.name,
             Inventory.quantity
-        ).join(Inventory).order_by(Inventory.quantity.desc()).limit(5).all()
+        ).select_from(Inventory).join(Product).order_by(Inventory.quantity.desc()).limit(5).all()
         
         return jsonify({
             'sales': [{'month': m, 'total': float(t or 0)} for m, t in sales_data],
