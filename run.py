@@ -134,33 +134,34 @@ def api_charts():
     try:
         from datetime import datetime, timedelta
         from sqlalchemy import func
-        
         six_months_ago = datetime.utcnow() - timedelta(days=180)
-        
-        # Monthly sales (PostgreSQL to_char)
+
         sales_data = db.session.query(
             func.to_char(Sale.sale_date, 'YYYY-MM').label('month'),
             func.sum(Sale.total).label('total')
         ).filter(Sale.sale_date >= six_months_ago).group_by('month').order_by('month').all()
-        
-        # Monthly purchases
+
         purchase_data = db.session.query(
             func.to_char(Purchase.purchase_date, 'YYYY-MM').label('month'),
             func.sum(Purchase.total).label('total')
         ).filter(Purchase.purchase_date >= six_months_ago).group_by('month').order_by('month').all()
-        
-        # Division-wise stock
+
         div_stock = db.session.query(
             Division.name,
             func.sum(Inventory.quantity).label('total')
-        ).select_from(Inventory).join(Product).join(Division).group_by(Division.name).all()
-        
-        # Top 5 products by stock
+        ).select_from(Inventory).join(
+            Product, Inventory.product_id == Product.id
+        ).join(
+            Division, Product.division_id == Division.id
+        ).group_by(Division.name).all()
+
         top_products = db.session.query(
             Product.name,
             Inventory.quantity
-        ).select_from(Inventory).join(Product).order_by(Inventory.quantity.desc()).limit(5).all()
-        
+        ).select_from(Inventory).join(
+            Product, Inventory.product_id == Product.id
+        ).order_by(Inventory.quantity.desc()).limit(5).all()
+
         return jsonify({
             'sales': [{'month': m, 'total': float(t or 0)} for m, t in sales_data],
             'purchases': [{'month': m, 'total': float(t or 0)} for m, t in purchase_data],
