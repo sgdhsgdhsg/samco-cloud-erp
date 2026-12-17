@@ -1,6 +1,52 @@
 {% extends "base.html" %}
 
-{% block page_title %}🌐 SAMCO Group — All Divisions{% endblock %}
+{% block page_title %}🌐 SAMCO Group — All Divisions
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+async function loadCharts() {
+    try {
+        const res = await fetch('/api/charts');
+        const data = await res.json();
+        if (data.error) { console.error(data.error); return; }
+        
+        // Sales vs Purchases bar chart
+        const months = [...new Set([...data.sales.map(s=>s.month), ...data.purchases.map(p=>p.month)])].sort();
+        new Chart(document.getElementById('salesChart'), {
+            type: 'bar',
+            data: {
+                labels: months,
+                datasets: [
+                    { label: 'Sales (Tk)', data: months.map(m => (data.sales.find(s=>s.month===m)||{}).total||0), backgroundColor: '#3b82f6' },
+                    { label: 'Purchases (Tk)', data: months.map(m => (data.purchases.find(p=>p.month===m)||{}).total||0), backgroundColor: '#10b981' }
+                ]
+            },
+            options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+        });
+        
+        // Division doughnut
+        new Chart(document.getElementById('divisionChart'), {
+            type: 'doughnut',
+            data: {
+                labels: data.divisions.map(d=>d.name),
+                datasets: [{ data: data.divisions.map(d=>d.total), backgroundColor: ['#3b82f6','#10b981','#f59e0b','#ef4444','#8b5cf6'] }]
+            },
+            options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+        });
+        
+        // Top products horizontal bar
+        new Chart(document.getElementById('topProductsChart'), {
+            type: 'bar',
+            data: {
+                labels: data.top_products.map(p=>p.name),
+                datasets: [{ label: 'Stock Qty', data: data.top_products.map(p=>p.qty), backgroundColor: '#6366f1' }]
+            },
+            options: { indexAxis: 'y', responsive: true, plugins: { legend: { display: false } } }
+        });
+    } catch(e) { console.error('Charts failed:', e); }
+}
+if (document.getElementById('salesChart')) loadCharts();
+</script>
+{% endblock %}
 
 {% block content %}
 <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
@@ -18,6 +64,22 @@
     </div>
 </div>
 
+
+<!-- Charts Section -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+    <div class="bg-white p-6 rounded-lg shadow-sm">
+        <h3 class="text-lg font-semibold text-gray-800 mb-4">📊 Sales vs Purchases (Last 6 Months)</h3>
+        <canvas id="salesChart" height="200"></canvas>
+    </div>
+    <div class="bg-white p-6 rounded-lg shadow-sm">
+        <h3 class="text-lg font-semibold text-gray-800 mb-4">🥧 Division-wise Stock</h3>
+        <canvas id="divisionChart" height="200"></canvas>
+    </div>
+</div>
+<div class="bg-white p-6 rounded-lg shadow-sm mb-6">
+    <h3 class="text-lg font-semibold text-gray-800 mb-4">📈 Top 5 Products by Stock</h3>
+    <canvas id="topProductsChart" height="100"></canvas>
+</div>
 <div class="bg-white rounded-lg shadow-sm overflow-hidden">
     <div class="px-6 py-4 border-b border-gray-200">
         <h3 class="text-lg font-semibold text-gray-800">🏢 Division Live Status</h3>
@@ -45,4 +107,50 @@
         </tbody>
     </table>
 </div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+async function loadCharts() {
+    try {
+        const res = await fetch('/api/charts');
+        const data = await res.json();
+        if (data.error) { console.error(data.error); return; }
+        
+        // Sales vs Purchases bar chart
+        const months = [...new Set([...data.sales.map(s=>s.month), ...data.purchases.map(p=>p.month)])].sort();
+        new Chart(document.getElementById('salesChart'), {
+            type: 'bar',
+            data: {
+                labels: months,
+                datasets: [
+                    { label: 'Sales (Tk)', data: months.map(m => (data.sales.find(s=>s.month===m)||{}).total||0), backgroundColor: '#3b82f6' },
+                    { label: 'Purchases (Tk)', data: months.map(m => (data.purchases.find(p=>p.month===m)||{}).total||0), backgroundColor: '#10b981' }
+                ]
+            },
+            options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+        });
+        
+        // Division doughnut
+        new Chart(document.getElementById('divisionChart'), {
+            type: 'doughnut',
+            data: {
+                labels: data.divisions.map(d=>d.name),
+                datasets: [{ data: data.divisions.map(d=>d.total), backgroundColor: ['#3b82f6','#10b981','#f59e0b','#ef4444','#8b5cf6'] }]
+            },
+            options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+        });
+        
+        // Top products horizontal bar
+        new Chart(document.getElementById('topProductsChart'), {
+            type: 'bar',
+            data: {
+                labels: data.top_products.map(p=>p.name),
+                datasets: [{ label: 'Stock Qty', data: data.top_products.map(p=>p.qty), backgroundColor: '#6366f1' }]
+            },
+            options: { indexAxis: 'y', responsive: true, plugins: { legend: { display: false } } }
+        });
+    } catch(e) { console.error('Charts failed:', e); }
+}
+if (document.getElementById('salesChart')) loadCharts();
+</script>
 {% endblock %}

@@ -128,6 +128,48 @@ def check_alerts():
         return jsonify({'total_alerts': 0, 'alerts': [], 'error': str(e)})
 
 
+
+@app.route('/api/charts')
+def api_charts():
+    try:
+        from datetime import datetime, timedelta
+        from sqlalchemy import func
+        
+        six_months_ago = datetime.utcnow() - timedelta(days=180)
+        
+        # Monthly sales (PostgreSQL to_char)
+        sales_data = db.session.query(
+            func.to_char(Sale.sale_date, 'YYYY-MM').label('month'),
+            func.sum(Sale.total).label('total')
+        ).filter(Sale.sale_date >= six_months_ago).group_by('month').order_by('month').all()
+        
+        # Monthly purchases
+        purchase_data = db.session.query(
+            func.to_char(Purchase.purchase_date, 'YYYY-MM').label('month'),
+            func.sum(Purchase.total).label('total')
+        ).filter(Purchase.purchase_date >= six_months_ago).group_by('month').order_by('month').all()
+        
+        # Division-wise stock
+        div_stock = db.session.query(
+            Division.name,
+            func.sum(Inventory.quantity).label('total')
+        ).join(Product).join(Inventory).group_by(Division.name).all()
+        
+        # Top 5 products by stock
+        top_products = db.session.query(
+            Product.name,
+            Inventory.quantity
+        ).join(Inventory).order_by(Inventory.quantity.desc()).limit(5).all()
+        
+        return jsonify({
+            'sales': [{'month': m, 'total': float(t or 0)} for m, t in sales_data],
+            'purchases': [{'month': m, 'total': float(t or 0)} for m, t in purchase_data],
+            'divisions': [{'name': n, 'total': int(t or 0)} for n, t in div_stock],
+            'top_products': [{'name': n, 'qty': int(q or 0)} for n, q in top_products]
+        })
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
 if __name__=='__main__':
     port = int(os.environ.get('PORT', 8080))
     debug = os.environ.get('FLASK_DEBUG', '1') == '1'
