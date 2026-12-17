@@ -51,6 +51,9 @@
       <div class="nav-label">People</div>
       <a class="nav-item {{ 'active' if nav=='suppliers' }}" href="{{ url_for('suppliers.list') }}"><svg><use href="#i-truck"/></svg>Suppliers<span class="badge">{{ supplier_count or 0 }}</span></a>
       <a class="nav-item {{ 'active' if nav=='workers' }}" href="{{ url_for('workers.list') }}"><svg><use href="#i-users"/></svg>Workers<span class="badge">{{ worker_count or 0 }}</span></a>
+      <div class="nav-label">Settings</div>
+      <a class="nav-item {{ 'active' if nav=='settings' }}" href="{{ url_for('settings.index') }}"><svg><use href="#i-cube"/></svg>Settings</a>
+
     </nav>
     <div class="side-foot">
       <div class="side-user">

@@ -16,6 +16,7 @@ def create_app():
     from app.routes.reports import bp as reports_bp
     from app.routes.users import bp as users_bp
     from app.routes.audit import bp as audit_bp
+    from app.routes.settings import bp as settings_bp
     app.register_blueprint(products_bp)
     app.register_blueprint(inventory_bp)
     app.register_blueprint(suppliers_bp)
@@ -26,4 +27,5 @@ def create_app():
     app.register_blueprint(reports_bp)
     app.register_blueprint(users_bp)
     app.register_blueprint(audit_bp)
+    app.register_blueprint(settings_bp)
     return app

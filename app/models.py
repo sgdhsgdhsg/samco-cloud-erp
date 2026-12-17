@@ -144,3 +144,37 @@ class AuditLog(db.Model):
     ip_address = db.Column(db.String(50))
     timestamp = db.Column(db.DateTime, default=datetime.utcnow)
     user = db.relationship('User', backref='audit_logs')
+
+
+# ১৪. Unit of Measure
+class Unit(db.Model):
+    __tablename__ = 'units'
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(50), unique=True, nullable=False)  # kg, pcs, liter
+    symbol = db.Column(db.String(10))  # kg, pcs, L
+
+# ১৫. Category
+class Category(db.Model):
+    __tablename__ = 'categories'
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(100), unique=True, nullable=False)
+    type = db.Column(db.String(20))  # raw, semi, finished
+
+# ১৬. Company Info
+class Company(db.Model):
+    __tablename__ = 'company'
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(200))
+    address = db.Column(db.Text)
+    phone = db.Column(db.String(30))
+    email = db.Column(db.String(100))
+    vat_no = db.Column(db.String(50))
+    website = db.Column(db.String(100))
+
+# ১৭. Warehouse
+class Warehouse(db.Model):
+    __tablename__ = 'warehouses'
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(100), unique=True, nullable=False)
+    code = db.Column(db.String(20), unique=True)
+    location = db.Column(db.String(200))
