@@ -98,7 +98,7 @@ async function buildDashboard(){
 
     new Chart(document.getElementById('divisionChart'),{type:'doughnut',data:{labels:(c.divisions||[]).map(d=>d.name),
       datasets:[{data:(c.divisions||[]).map(d=>d.total),backgroundColor:['#3b82f6','#10b981','#f59e0b','#ef4444','#8b5cf6']}]},
-      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:8},boxWidth:8,color:'#94a3b8'}}}}});
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:7},boxWidth:7,color:'#94a3b8',padding:4}}}}});
 
     new Chart(document.getElementById('topProductsChart'),{type:'bar',data:{labels:(c.top_products||[]).map(p=>p.name),
       datasets:[{data:(c.top_products||[]).map(p=>p.qty),backgroundColor:'#6366f1'}]},
