@@ -23,14 +23,16 @@ def index():
     materials = RawMaterial.query.order_by(RawMaterial.name).all()
     total_value = sum(m.current_qty * m.unit_cost for m in materials)
     low_stock = [m for m in materials if m.current_qty <= m.reorder_level]
-    return render_template('raw_materials.html', nav='raw_materials',
+    resp = make_response(render_template('raw_materials.html', nav='raw_materials',
         materials=materials, total_value=total_value, low_stock=low_stock,
         units=Unit.query.all(), categories=Category.query.all(),
         suppliers=Supplier.query.all(), warehouses=Warehouse.query.all(),
         receipts=RawReceipt.query.order_by(RawReceipt.receipt_date.desc()).limit(20).all(),
         issues=RawIssue.query.order_by(RawIssue.issue_date.desc()).limit(20).all(),
         now=datetime.utcnow(),
-        user=session.get('username'))
+        user=session.get('username')))
+    resp.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
+    return resp
 
 @bp.post('/add_material')
 def add_material():
