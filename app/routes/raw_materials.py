@@ -4,8 +4,22 @@ from datetime import datetime
 
 bp = Blueprint('raw_materials', __name__, url_prefix='/raw-materials')
 
+
+
+def ensure_raw_columns():
+    """Idempotent: add mfg/exp/invoice/receiving columns if missing"""
+    from sqlalchemy import text
+    for col, ctype in [('mfg_date','TIMESTAMP'),('exp_date','TIMESTAMP'),
+                       ('invoice_no','VARCHAR(50)'),('receiving_date','TIMESTAMP')]:
+        try:
+            db.session.execute(text(f"ALTER TABLE raw_receipts ADD COLUMN IF NOT EXISTS {col} {ctype}"))
+            db.session.commit()
+        except Exception:
+            db.session.rollback()
+
 @bp.route('/')
 def index():
+    ensure_raw_columns()
     materials = RawMaterial.query.order_by(RawMaterial.name).all()
     total_value = sum(m.current_qty * m.unit_cost for m in materials)
     low_stock = [m for m in materials if m.current_qty <= m.reorder_level]
