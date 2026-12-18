@@ -119,34 +119,6 @@
       <button type="submit" style="padding:8px 16px;background:#10b981;color:white;border:none;border-radius:6px;cursor:pointer;">Submit</button>
     </form>
     <button onclick="window.open('/settings/rm-directory', '_blank')" style="padding:8px 16px;background:#3b82f6;color:white;border:none;border-radius:6px;cursor:pointer;">📂 Save Directory</button>
-    <div id="rm-directory" style="display:none;margin-top:12px;">
-      <table style="width:100%;border-collapse:collapse;font-size:.85rem;">
-        <tr style="color:#94a3b8;border-bottom:1px solid #334155;">
-          <th style="padding:8px;text-align:left;">RM Code</th>
-          <th style="padding:8px;text-align:left;">Material Name</th>
-          <th style="padding:8px;">Unit</th>
-          <th style="padding:8px;">Category</th>
-          <th style="padding:8px;">Qty</th>
-          <th style="padding:8px;">Status</th>
-        </tr>
-        {% for rm in raw_materials %}
-        <tr style="border-bottom:1px solid #334155;">
-          <td style="padding:8px;color:#f1f5f9;font-weight:600;">{{ rm.sku }}</td>
-          <td style="padding:8px;color:#f1f5f9;">{{ rm.name }}</td>
-          <td style="padding:8px;color:#94a3b8;">{{ rm.unit.name if rm.unit else '-' }}</td>
-          <td style="padding:8px;color:#94a3b8;">{{ rm.category.name if rm.category else '-' }}</td>
-          <td style="padding:8px;color:#94a3b8;text-align:right;">{{ "%.2f"|format(rm.current_qty or 0) }}</td>
-          <td style="padding:8px;">
-            {% if (rm.current_qty or 0) <= 0 %}<span style="background:#64748b;color:#fff;padding:2px 8px;border-radius:10px;font-size:.7rem;">Empty</span>
-            {% elif (rm.current_qty or 0) <= (rm.reorder_level or 0) %}<span style="background:#ef4444;color:#fff;padding:2px 8px;border-radius:10px;font-size:.7rem;">Low</span>
-            {% else %}<span style="background:#10b981;color:#fff;padding:2px 8px;border-radius:10px;font-size:.7rem;">OK</span>{% endif %}
-          </td>
-        </tr>
-        {% else %}
-        <tr><td colspan="6" style="padding:12px;color:#64748b;text-align:center;">No RM registered yet.</td></tr>
-        {% endfor %}
-      </table>
-    </div>
   </div>
 
 </div>
