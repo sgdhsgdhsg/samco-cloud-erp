@@ -15,6 +15,7 @@ def index():
         suppliers=Supplier.query.all(), warehouses=Warehouse.query.all(),
         receipts=RawReceipt.query.order_by(RawReceipt.receipt_date.desc()).limit(20).all(),
         issues=RawIssue.query.order_by(RawIssue.issue_date.desc()).limit(20).all(),
+        now=datetime.utcnow(),
         user=session.get('username'))
 
 @bp.post('/add_material')
@@ -53,11 +54,24 @@ def receipt():
         flash('Material not found', 'error')
         return redirect(url_for('raw_materials.index'))
     unit_cost = float(request.form.get('unit_cost') or rm.unit_cost)
+    def parse_date(val):
+        if not val: return None
+        try:
+            return datetime.strptime(val, '%Y-%m-%d')
+        except:
+            return None
+
+    recv_date = parse_date(request.form.get('receiving_date')) or datetime.utcnow()
+
     r = RawReceipt(
         raw_material_id=rm_id, qty=qty, unit_cost=unit_cost,
         total_cost=qty * unit_cost,
         supplier_id=request.form.get('supplier_id') or rm.supplier_id,
         batch_no=request.form.get('batch_no', '').strip(),
+        mfg_date=parse_date(request.form.get('mfg_date')),
+        exp_date=parse_date(request.form.get('exp_date')),
+        invoice_no=request.form.get('invoice_no', '').strip(),
+        receiving_date=recv_date,
         warehouse_id=request.form.get('warehouse_id') or rm.warehouse_id,
         notes=request.form.get('notes', '').strip(),
         created_by=session.get('user_id')
@@ -107,6 +121,18 @@ def init_raw():
     """Create tables + seed sample data (idempotent)"""
     try:
         db.create_all()
+        # Ensure new columns exist (for existing tables)
+        try:
+            from sqlalchemy import text
+            for col, ctype in [('mfg_date','DATETIME'),('exp_date','DATETIME'),
+                               ('invoice_no','VARCHAR(50)'),('receiving_date','DATETIME')]:
+                try:
+                    db.session.execute(text(f"ALTER TABLE raw_receipts ADD COLUMN {col} {ctype}"))
+                    db.session.commit()
+                except Exception:
+                    db.session.rollback()
+        except Exception:
+            pass
         # Sample raw materials
         samples = [
             ('PET Resin Granules', 'RAW-001', 1, 1, 1, 1, 50.0, 4.50),
@@ -130,3 +156,66 @@ def init_raw():
         return redirect(url_for('raw_materials.index'))
     except Exception as e:
         return {'status': 'error', 'message': str(e)}
+
+
+@bp.route('/export-receipts')
+def export_receipts():
+    """Download all receipts as Excel sheet"""
+    from openpyxl import Workbook
+    from openpyxl.styles import Font, PatternFill, Alignment
+    from io import BytesIO
+    from flask import send_file
+
+    receipts = RawReceipt.query.order_by(RawReceipt.receiving_date.desc()).all()
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Raw Material Receipts"
+
+    # Header
+    headers = ['Receipt ID', 'Material Name', 'SKU', 'Qty', 'Unit', 'Unit Cost',
+               'Total Cost', 'Invoice No', 'Batch No', 'MFG Date', 'EXP Date',
+               'Receiving Date', 'Supplier', 'Warehouse', 'Notes']
+    ws.append(headers)
+    header_fill = PatternFill(start_color="0EA5E9", end_color="0EA5E9", fill_type="solid")
+    header_font = Font(color="FFFFFF", bold=True)
+    for col_num, _ in enumerate(headers, 1):
+        cell = ws.cell(row=1, column=col_num)
+        cell.fill = header_fill
+        cell.font = header_font
+        cell.alignment = Alignment(horizontal="center")
+
+    # Data rows
+    for r in receipts:
+        rm = r.raw_material
+        unit = rm.unit.name if rm and rm.unit else ''
+        supplier = r.supplier.name if r.supplier else (rm.supplier.name if rm and rm.supplier else '')
+        warehouse = r.warehouse.name if r.warehouse else ''
+        ws.append([
+            r.id,
+            rm.name if rm else '',
+            rm.sku if rm else '',
+            r.qty,
+            unit,
+            r.unit_cost,
+            r.total_cost,
+            r.invoice_no or '',
+            r.batch_no or '',
+            r.mfg_date.strftime('%Y-%m-%d') if r.mfg_date else '',
+            r.exp_date.strftime('%Y-%m-%d') if r.exp_date else '',
+            r.receiving_date.strftime('%Y-%m-%d %H:%M') if r.receiving_date else '',
+            supplier,
+            warehouse,
+            r.notes or ''
+        ])
+
+    # Column widths
+    widths = [10, 25, 12, 8, 8, 10, 12, 15, 15, 12, 12, 18, 20, 18, 25]
+    for i, w in enumerate(widths, 1):
+        ws.column_dimensions[chr(64+i) if i <= 26 else 'A' + chr(64+i-26)].width = w
+
+    buffer = BytesIO()
+    wb.save(buffer)
+    buffer.seek(0)
+    filename = f"raw_receipts_{datetime.now():%Y%m%d_%H%M}.xlsx"
+    return send_file(buffer, as_attachment=True, download_name=filename,
+                     mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
