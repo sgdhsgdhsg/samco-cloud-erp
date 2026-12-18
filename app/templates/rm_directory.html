@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block crumb %}RM Directory{% endblock %}
+{% block content %}
+<div style="padding:20px;">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px;">
+    <div>
+      <h1 style="color:#f1f5f9;margin:0;">📂 RM Directory</h1>
+      <p style="color:#94a3b8;margin:4px 0 0;font-size:.85rem;">{{ raw_materials|length }} materials registered</p>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+      <a href="{{ url_for('settings.rm_template') }}" style="padding:8px 14px;background:#64748b;color:white;border-radius:6px;text-decoration:none;font-size:.85rem;">📄 Template</a>
+      <a href="{{ url_for('raw_materials.index') }}" style="padding:8px 14px;background:#1e293b;color:#94a3b8;border:1px solid #334155;border-radius:6px;text-decoration:none;font-size:.85rem;">← Raw Materials</a>
+    </div>
+  </div>
+
+  <div style="background:#1e293b;border-radius:10px;padding:14px;margin-bottom:16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+    <form method="post" action="{{ url_for('settings.rm_import') }}" enctype="multipart/form-data" style="display:flex;gap:10px;align-items:center;flex:1;">
+      <input type="file" name="file" accept=".xlsx,.xls,.csv" required style="color:#94a3b8;font-size:.85rem;flex:1;">
+      <button type="submit" style="padding:8px 16px;background:#10b981;color:white;border:none;border-radius:6px;cursor:pointer;font-weight:600;">📥 Import Excel</button>
+    </form>
+  </div>
+
+  <div style="background:#0f172a;border:1px solid #334155;border-radius:10px;overflow:hidden;">
+    <table style="width:100%;border-collapse:collapse;font-size:.85rem;">
+      <thead>
+        <tr style="background:#1e293b;color:#94a3b8;">
+          <th style="padding:10px 8px;border-bottom:2px solid #334155;width:40px;">#</th>
+          <th style="padding:10px 8px;border-bottom:2px solid #334155;text-align:left;">RM Code</th>
+          <th style="padding:10px 8px;border-bottom:2px solid #334155;text-align:left;">Material Name</th>
+          <th style="padding:10px 8px;border-bottom:2px solid #334155;">Unit</th>
+          <th style="padding:10px 8px;border-bottom:2px solid #334155;">Category</th>
+          <th style="padding:10px 8px;border-bottom:2px solid #334155;text-align:right;">Qty</th>
+          <th style="padding:10px 8px;border-bottom:2px solid #334155;text-align:right;">Cost</th>
+          <th style="padding:10px 8px;border-bottom:2px solid #334155;">Status</th>
+          <th style="padding:10px 8px;border-bottom:2px solid #334155;text-align:center;">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for rm in raw_materials %}
+        <tr id="row-{{ rm.id }}" style="border-bottom:1px solid #1e293b;">
+          <td style="padding:8px;color:#475569;text-align:center;">{{ loop.index }}</td>
+          <td class="view-cell" style="padding:8px;color:#6366f1;font-family:monospace;font-weight:700;">{{ rm.sku }}</td>
+          <td class="view-cell" style="padding:8px;color:#f1f5f9;">{{ rm.name }}</td>
+          <td class="view-cell" style="padding:8px;color:#94a3b8;">{{ rm.unit.name if rm.unit else '-' }}</td>
+          <td class="view-cell" style="padding:8px;color:#94a3b8;">{{ rm.category.name if rm.category else '-' }}</td>
+          <td class="view-cell" style="padding:8px;color:#f1f5f9;text-align:right;">{{ "%.2f"|format(rm.current_qty or 0) }}</td>
+          <td class="view-cell" style="padding:8px;color:#94a3b8;text-align:right;">{{ "%.2f"|format(rm.unit_cost or 0) }}</td>
+          <td class="view-cell" style="padding:8px;">
+            {% if (rm.current_qty or 0) <= 0 %}<span style="background:#64748b;color:#fff;padding:2px 8px;border-radius:10px;font-size:.7rem;">Empty</span>
+            {% elif (rm.current_qty or 0) <= (rm.reorder_level or 0) %}<span style="background:#ef4444;color:#fff;padding:2px 8px;border-radius:10px;font-size:.7rem;">Low</span>
+            {% else %}<span style="background:#10b981;color:#fff;padding:2px 8px;border-radius:10px;font-size:.7rem;">OK</span>{% endif %}
+          </td>
+          <td class="view-cell" style="padding:8px;text-align:center;white-space:nowrap;">
+            <button onclick="toggleEdit({{ rm.id }})" title="Rename" style="background:#3b82f6;color:white;border:none;padding:5px 10px;border-radius:4px;cursor:pointer;font-size:.8rem;">✏️</button>
+            <form method="post" action="{{ url_for('settings.rm_delete', rm_id=rm.id) }}" style="display:inline;" onsubmit="return confirm('Delete {{ rm.sku }} - {{ rm.name }}?')">
+              <button type="submit" title="Delete" style="background:#ef4444;color:white;border:none;padding:5px 10px;border-radius:4px;cursor:pointer;font-size:.8rem;">🗑️</button>
+            </form>
+          </td>
+          <td class="edit-cell" colspan="8" style="display:none;padding:8px;background:#1e293b;">
+            <form method="post" action="{{ url_for('settings.rm_rename', rm_id=rm.id) }}" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              <input name="code" value="{{ rm.sku }}" placeholder="RM Code" style="width:140px;padding:6px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;font-family:monospace;">
+              <input name="name" value="{{ rm.name }}" placeholder="Material Name" style="flex:1;min-width:180px;padding:6px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;">
+              <button type="submit" style="padding:6px 14px;background:#10b981;color:white;border:none;border-radius:6px;cursor:pointer;">💾 Save</button>
+              <button type="button" onclick="toggleEdit({{ rm.id }})" style="padding:6px 14px;background:#64748b;color:white;border:none;border-radius:6px;cursor:pointer;">Cancel</button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="9" style="padding:24px;color:#64748b;text-align:center;">No materials yet — Import Excel or register from Settings.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+function toggleEdit(id) {
+  const row = document.getElementById('row-' + id);
+  const views = row.querySelectorAll('.view-cell');
+  const edit = row.querySelector('.edit-cell');
+  const editing = edit.style.display !== 'none';
+  edit.style.display = editing ? 'none' : 'table-cell';
+  views.forEach(v => v.style.display = editing ? '' : 'none');
+}
+</script>
+{% endblock %}

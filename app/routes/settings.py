@@ -139,3 +139,118 @@ def init_settings():
         return redirect(url_for('settings.index'))
     except Exception as e:
         return {'status': 'error', 'message': str(e)}
+
+
+@bp.route('/rm-directory')
+def rm_directory():
+    from app.models import RawMaterial
+    return render_template('rm_directory.html', nav='settings',
+        raw_materials=RawMaterial.query.order_by(RawMaterial.sku).all(),
+        units=Unit.query.all(), categories=Category.query.all(),
+        user=session.get('username'))
+
+@bp.route('/rm-template')
+def rm_template():
+    from openpyxl import Workbook
+    from io import BytesIO
+    from flask import send_file
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "RM Import"
+    ws.append(['RM Code', 'Material Name', 'Unit', 'Category', 'Qty', 'Unit Cost'])
+    ws.append(['RAW-101', 'Example Resin', 'Kilogram', 'Raw Material', 0, 0])
+    ws.append(['RAW-102', 'Example Additive', 'Gram', 'Raw Material', 0, 0])
+    for col, w in zip('ABCDEF', [12, 25, 12, 15, 8, 10]):
+        ws.column_dimensions[col].width = w
+    buf = BytesIO()
+    wb.save(buf)
+    buf.seek(0)
+    return send_file(buf, as_attachment=True, download_name='rm_import_template.xlsx',
+                     mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+
+@bp.post('/rm-rename/<int:rm_id>')
+def rm_rename(rm_id):
+    from app.models import RawMaterial
+    rm = RawMaterial.query.get_or_404(rm_id)
+    new_code = request.form.get('code', '').strip()
+    new_name = request.form.get('name', '').strip()
+    if new_name:
+        rm.name = new_name
+    if new_code:
+        dup = RawMaterial.query.filter(RawMaterial.sku == new_code, RawMaterial.id != rm_id).first()
+        if dup:
+            flash(f'SKU "{new_code}" already exists!', 'error')
+            return redirect(url_for('settings.rm_directory'))
+        rm.sku = new_code
+    db.session.commit()
+    flash(f'Renamed to {rm.sku} - {rm.name}', 'ok')
+    return redirect(url_for('settings.rm_directory'))
+
+@bp.post('/rm-delete/<int:rm_id>')
+def rm_delete(rm_id):
+    from app.models import RawMaterial, RawReceipt, RawIssue
+    rm = RawMaterial.query.get(rm_id)
+    if rm:
+        RawReceipt.query.filter_by(raw_material_id=rm_id).delete()
+        RawIssue.query.filter_by(raw_material_id=rm_id).delete()
+        db.session.delete(rm)
+        db.session.commit()
+        flash(f'Deleted: {rm.sku} - {rm.name}', 'ok')
+    return redirect(url_for('settings.rm_directory'))
+
+@bp.post('/rm-import')
+def rm_import():
+    from app.models import RawMaterial
+    import openpyxl, csv, io
+    file = request.files.get('file')
+    if not file or not file.filename:
+        flash('No file selected', 'error')
+        return redirect(url_for('settings.rm_directory'))
+    fname = file.filename.lower()
+    rows = []
+    try:
+        if fname.endswith('.xlsx') or fname.endswith('.xls'):
+            wb = openpyxl.load_workbook(file)
+            ws = wb.active
+            headers = [str(c.value).strip().lower() if c.value else '' for c in ws[1]]
+            for row in ws.iter_rows(min_row=2, values_only=True):
+                if any(row):
+                    rows.append(dict(zip(headers, row)))
+        elif fname.endswith('.csv'):
+            text = file.read().decode('utf-8-sig')
+            reader = csv.DictReader(io.StringIO(text))
+            for r in reader:
+                rows.append({k.strip().lower(): v for k, v in r.items() if k})
+        else:
+            flash('Only .xlsx or .csv files supported', 'error')
+            return redirect(url_for('settings.rm_directory'))
+    except Exception as e:
+        flash(f'File parse error: {e}', 'error')
+        return redirect(url_for('settings.rm_directory'))
+
+    added, skipped = 0, 0
+    for r in rows:
+        code = str(r.get('rm code') or r.get('code') or r.get('sku') or '').strip()
+        name = str(r.get('material name') or r.get('name') or '').strip()
+        if not code or not name:
+            skipped += 1
+            continue
+        if RawMaterial.query.filter_by(sku=code).first():
+            skipped += 1
+            continue
+        unit_name = str(r.get('unit') or '').strip()
+        cat_name = str(r.get('category') or '').strip()
+        unit = Unit.query.filter(Unit.name == unit_name).first() if unit_name else Unit.query.first()
+        cat = Category.query.filter(Category.name == cat_name).first() if cat_name else Category.query.filter_by(type='raw').first()
+        try:
+            qty = float(r.get('qty') or r.get('quantity') or 0)
+            cost = float(r.get('unit cost') or r.get('cost') or 0)
+        except (ValueError, TypeError):
+            qty, cost = 0, 0
+        db.session.add(RawMaterial(name=name, sku=code,
+            unit_id=unit.id if unit else None, category_id=cat.id if cat else None,
+            current_qty=qty, unit_cost=cost, reorder_level=0))
+        added += 1
+    db.session.commit()
+    flash(f'Imported {added} materials ({skipped} skipped)', 'ok')
+    return redirect(url_for('settings.rm_directory'))
