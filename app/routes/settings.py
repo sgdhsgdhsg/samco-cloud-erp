@@ -1,5 +1,5 @@
 from flask import Blueprint, render_template, request, redirect, url_for, flash, session, make_response
-from app.models import db, Unit, Category, Company, Warehouse
+from app.models import db, Unit, Category, Company, Warehouse, RawMaterial
 from sqlalchemy import text
 
 bp = Blueprint('settings', __name__, url_prefix='/settings')
@@ -19,6 +19,7 @@ def index():
     resp = make_response(render_template('settings.html', nav='settings',
         units=Unit.query.all(), categories=Category.query.all(),
         companies=Company.query.all(), warehouses=Warehouse.query.all(),
+        raw_materials=RawMaterial.query.order_by(RawMaterial.name).all(),
         user=session.get('username')))
     resp.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
     return resp
@@ -70,6 +71,33 @@ def add_warehouse():
         db.session.add(Warehouse(name=name, code=code, location=location))
         db.session.commit()
         flash(f'Warehouse "{name}" added', 'ok')
+    return redirect(url_for('settings.index'))
+
+
+
+@bp.post('/add_rm')
+def add_rm():
+    """Register new Raw Material from Settings"""
+    from app.models import RawMaterial, Unit, Category
+    code = request.form.get('rm_code', '').strip()
+    name = request.form.get('material_name', '').strip()
+    if not code or not name:
+        flash('RM Code and Material Name required', 'error')
+        return redirect(url_for('settings.index'))
+    if RawMaterial.query.filter_by(sku=code).first():
+        flash(f'RM Code {code} already exists', 'error')
+        return redirect(url_for('settings.index'))
+    # Default: first unit, first category, first warehouse
+    unit = Unit.query.first()
+    cat = Category.query.filter_by(type='raw').first() or Category.query.first()
+    rm = RawMaterial(
+        name=name, sku=code,
+        unit_id=unit.id if unit else None,
+        category_id=cat.id if cat else None,
+        current_qty=0, reorder_level=0, unit_cost=0
+    )
+    db.session.add(rm); db.session.commit()
+    flash(f'RM Registered: {code} - {name}', 'ok')
     return redirect(url_for('settings.index'))
 
 @bp.post('/delete/<string:model_type>/<int:item_id>')
