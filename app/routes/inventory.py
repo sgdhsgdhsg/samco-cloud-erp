@@ -5,6 +5,10 @@ from datetime import datetime
 bp = Blueprint('inventory', __name__, url_prefix='/inventory')
 
 def ensure_inv_cols():
+    """Phase 1: no-op — RawMaterial already has all columns"""
+    pass
+
+def ensure_inv_cols():
     """Phase 1: RawMaterial already has all needed columns — no-op"""
     pass
 
