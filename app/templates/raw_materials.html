@@ -139,7 +139,7 @@
     <table style="width:100%;border-collapse:collapse;font-size:.8rem;">
       <tr style="color:#94a3b8;border-bottom:1px solid #334155;">
         <th style="padding:6px;text-align:left;">Material</th><th style="padding:6px;text-align:right;">Qty</th><th style="padding:6px;">Invoice</th>
-        <th style="padding:6px;">Batch</th><th style="padding:6px;">MFG</th><th style="padding:6px;">EXP</th><th style="padding:6px;">Received</th><th style="padding:6px;">By</th>
+        <th style="padding:6px;">Batch</th><th style="padding:6px;">MFG</th><th style="padding:6px;">EXP</th><th style="padding:6px;">Supplier</th><th style="padding:6px;">P.O NO</th><th style="padding:6px;">Received</th><th style="padding:6px;">By</th>
       </tr>
       {% for r in receipts %}
       <tr style="border-bottom:1px solid #334155;">
@@ -149,10 +149,12 @@
         <td style="padding:6px;color:#94a3b8;">{{ r.batch_no or '-' }}</td>
         <td style="padding:6px;color:#94a3b8;">{{ r.mfg_date.strftime('%d/%m/%y') if r.mfg_date else '-' }}</td>
         <td style="padding:6px;color:#94a3b8;">{{ r.exp_date.strftime('%d/%m/%y') if r.exp_date else '-' }}</td>
+        <td style="padding:6px;color:#94a3b8;">{{ r.supplier.name if r.supplier else '-' }}</td>
+        <td style="padding:6px;color:#6366f1;font-family:monospace;">{{ r.po_no or '-' }}</td>
         <td style="padding:6px;color:#94a3b8;">{{ r.receiving_date.strftime('%d/%m/%y') if r.receiving_date else '-' }}</td>
         <td style="padding:6px;color:#6366f1;">{{ r.entry_by or '-' }}</td>
       </tr>
-      {% else %}<tr><td colspan="8" style="padding:12px;color:#64748b;text-align:center;">No receipts yet.</td></tr>{% endfor %}
+      {% else %}<tr><td colspan="10" style="padding:12px;color:#64748b;text-align:center;">No receipts yet.</td></tr>{% endfor %}
     </table>
   </div>
 

@@ -159,7 +159,7 @@ def export_receipts():
     receipts = RawReceipt.query.order_by(RawReceipt.receiving_date.desc()).all()
     wb = Workbook(); ws = wb.active; ws.title = "Raw Material Receipts"
     headers = ['Receipt ID','Material Name','SKU','Qty','Unit','Unit Cost','Total Cost',
-               'Invoice No','Batch No','MFG Date','EXP Date','Receiving Date','Supplier','Warehouse','Entry By','Notes']
+               'Invoice No','Batch No','MFG Date','EXP Date','Receiving Date','Supplier','Warehouse','P.O NO','Entry By','Notes']
     ws.append(headers)
     hf = PatternFill(start_color="0EA5E9", end_color="0EA5E9", fill_type="solid")
     for i in range(1, len(headers)+1):
@@ -175,7 +175,7 @@ def export_receipts():
                    r.receiving_date.strftime('%Y-%m-%d %H:%M') if r.receiving_date else '',
                    r.supplier.name if r.supplier else '',
                    r.warehouse.name if r.warehouse else '',
-                   r.entry_by or '', r.notes or ''])
+                   r.po_no or '', r.entry_by or '', r.notes or ''])
     buf = BytesIO(); wb.save(buf); buf.seek(0)
     return send_file(buf, as_attachment=True,
                      download_name=f"raw_receipts_{datetime.now():%Y%m%d_%H%M}.xlsx",
