@@ -1,8 +1,12 @@
 from flask import make_response, Blueprint, render_template, request, redirect, url_for, flash, session
-from app.models import db, RawMaterial, RawReceipt, Unit, Warehouse,  db, Product, Inventory, Division
+from app.models import db, RawMaterial, RawReceipt, Unit, Warehouse, Product, Inventory, Division
 from datetime import datetime
 
 bp = Blueprint('inventory', __name__, url_prefix='/inventory')
+
+def ensure_inv_cols():
+    """Phase 1: RawMaterial already has all needed columns — no-op"""
+    pass
 
 @bp.route('/')
 def list():
