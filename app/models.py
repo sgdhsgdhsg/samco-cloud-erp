@@ -66,6 +66,27 @@ class Supplier(db.Model):
     division_id = db.Column(db.Integer, db.ForeignKey('divisions.id'))
     is_active = db.Column(db.Boolean, default=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    # 🏢 Company
+    commercial_reg_no = db.Column(db.String(50))
+    cr_expiry_date = db.Column(db.DateTime)
+    vat_number = db.Column(db.String(50))
+    website = db.Column(db.String(150))
+    # 📍 Address
+    road_no = db.Column(db.String(50))
+    building_no = db.Column(db.String(50))
+    district = db.Column(db.String(80))
+    city = db.Column(db.String(80))
+    country = db.Column(db.String(80))
+    postal_code = db.Column(db.String(20))
+    # 👤 Contact
+    contact_person = db.Column(db.String(100))
+    designation = db.Column(db.String(80))
+    phone = db.Column(db.String(30))
+    whatsapp = db.Column(db.String(30))
+    # 💰 Finance
+    payment_terms = db.Column(db.String(50))
+    bank_name = db.Column(db.String(100))
+    iban_no = db.Column(db.String(50))
 
 class Worker(db.Model):
     __tablename__ = 'workers'

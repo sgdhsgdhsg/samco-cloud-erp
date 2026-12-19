@@ -124,7 +124,11 @@
             <option value="">Select</option><option>Shamim</option><option>Khawar</option><option>Moniruzzaman</option>
           </select></div>
       </div>
-      <input name="notes" placeholder="Notes (optional)" style="padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;">
+      <div><label style="color:#94a3b8;font-size:.75rem;">SUPPLIER</label>
+          <select name="supplier_id" style="width:100%;padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;">
+            <option value="">-- Select Supplier --</option>
+            {% for s in suppliers %}<option value="{{ s.id }}">{{ s.name }}{% if s.city %} ({{ s.city }}){% endif %}</option>{% endfor %}
+          </select></div>
       <button type="submit" style="padding:10px;background:#10b981;color:#fff;border:none;border-radius:6px;cursor:pointer;font-weight:600;">+ Record Receipt</button>
     </form>
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
