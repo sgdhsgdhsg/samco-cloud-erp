@@ -47,7 +47,6 @@ def create():
     s = Supplier(
         name=request.form['name'].strip(),
         contact=request.form.get('contact',''),
-        email=request.form.get('email',''),
         category=request.form.get('category',''),
         division_id=int(request.form.get('division_id') or 1),
         commercial_reg_no=request.form.get('commercial_reg_no','').strip(),
