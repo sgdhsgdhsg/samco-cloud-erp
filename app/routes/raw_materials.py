@@ -6,7 +6,6 @@ from sqlalchemy import text
 bp = Blueprint('raw_materials', __name__, url_prefix='/raw-materials')
 
 def ensure_columns():
-    """Idempotent: add missing columns to raw_receipts/raw_issues"""
     for tbl, col, typ in [('raw_receipts','entry_by','VARCHAR(100)'),
                           ('raw_receipts','unit_symbol','VARCHAR(10)'),
                           ('raw_receipts','mfg_date','TIMESTAMP'),
@@ -32,7 +31,7 @@ def index():
         materials=materials, total_value=total_value, low_stock=low_stock,
         units=Unit.query.all(), categories=Category.query.all(),
         suppliers=Supplier.query.all(), warehouses=Warehouse.query.all(),
-        receipts=RawReceipt.query.order_by(RawReceipt.receipt_date.desc()).limit(20).all(),
+        receipts=RawReceipt.query.order_by(RawReceipt.receiving_date.desc()).limit(20).all(),
         issues=RawIssue.query.order_by(RawIssue.issue_date.desc()).limit(20).all(),
         now=datetime.utcnow(), users=User.query.all(),
         user=session.get('username')))
@@ -41,6 +40,7 @@ def index():
 
 @bp.post('/add_material')
 def add_material():
+    ensure_columns()
     name = request.form.get('name', '').strip()
     sku = request.form.get('sku', '').strip()
     if not name or not sku:
@@ -49,22 +49,21 @@ def add_material():
     if RawMaterial.query.filter_by(sku=sku).first():
         flash(f'SKU {sku} already exists', 'error')
         return redirect(url_for('raw_materials.index'))
-    m = RawMaterial(
-        name=name, sku=sku,
+    m = RawMaterial(name=name, sku=sku,
         unit_id=request.form.get('unit_id') or None,
         category_id=request.form.get('category_id') or None,
         supplier_id=request.form.get('supplier_id') or None,
         warehouse_id=request.form.get('warehouse_id') or None,
         reorder_level=float(request.form.get('reorder_level') or 0),
         min_stock=float(request.form.get('min_stock') or 0),
-        unit_cost=float(request.form.get('unit_cost') or 0)
-    )
+        unit_cost=float(request.form.get('unit_cost') or 0))
     db.session.add(m); db.session.commit()
     flash(f'Raw Material "{name}" added', 'ok')
     return redirect(url_for('raw_materials.index'))
 
 @bp.post('/receipt')
 def receipt():
+    ensure_columns()  # ← এইটাই missing ছিল!
     rm_id = request.form.get('raw_material_id')
     qty = float(request.form.get('qty') or 0)
     if not rm_id or qty <= 0:
@@ -78,10 +77,8 @@ def receipt():
 
     def parse_date(val):
         if not val: return None
-        try:
-            return datetime.strptime(val, '%Y-%m-%d')
-        except:
-            return None
+        try: return datetime.strptime(val, '%Y-%m-%d')
+        except: return None
 
     r = RawReceipt(
         raw_material_id=rm_id, qty=qty, unit_cost=unit_cost,
@@ -96,8 +93,7 @@ def receipt():
         notes=request.form.get('notes', '').strip(),
         entry_by=request.form.get('entry_by', '').strip(),
         unit_symbol=request.form.get('unit_symbol', '').strip(),
-        created_by=session.get('user_id')
-    )
+        created_by=session.get('user_id'))
     rm.current_qty = (rm.current_qty or 0) + qty
     rm.unit_cost = unit_cost
     db.session.add(r); db.session.commit()
@@ -106,6 +102,7 @@ def receipt():
 
 @bp.post('/issue')
 def issue():
+    ensure_columns()  # ← এখানেও
     rm_id = request.form.get('raw_material_id')
     qty = float(request.form.get('qty') or 0)
     if not rm_id or qty <= 0:
@@ -125,8 +122,7 @@ def issue():
         entry_by=request.form.get('entry_by', '').strip(),
         unit_symbol=request.form.get('unit_symbol', '').strip(),
         store=request.form.get('store', '').strip(),
-        created_by=session.get('user_id')
-    )
+        created_by=session.get('user_id'))
     rm.current_qty = (rm.current_qty or 0) - qty
     db.session.add(i); db.session.commit()
     flash(f'Transferred: -{qty} {rm.name} → {i.store or "Production"}', 'ok')
@@ -134,6 +130,7 @@ def issue():
 
 @bp.post('/delete_material/<int:mid>')
 def delete_material(mid):
+    ensure_columns()
     m = RawMaterial.query.get(mid)
     if m:
         db.session.delete(m); db.session.commit()
