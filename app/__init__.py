@@ -18,6 +18,7 @@ def create_app():
     from app.routes.audit import bp as audit_bp
     from app.routes.settings import bp as settings_bp
     from app.routes.raw_materials import bp as raw_materials_bp
+    from app.routes.purchase_orders import bp as purchase_orders_bp
     app.register_blueprint(products_bp)
     app.register_blueprint(inventory_bp)
     app.register_blueprint(suppliers_bp)
@@ -30,4 +31,5 @@ def create_app():
     app.register_blueprint(audit_bp)
     app.register_blueprint(settings_bp)
     app.register_blueprint(raw_materials_bp)
+    app.register_blueprint(purchase_orders_bp)
     return app

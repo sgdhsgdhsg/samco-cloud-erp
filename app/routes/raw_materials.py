@@ -1,5 +1,5 @@
 from flask import Blueprint, render_template, request, redirect, url_for, flash, session, make_response
-from app.models import db, RawMaterial, RawReceipt, RawIssue, Unit, Category, Supplier, Warehouse, Division, User
+from app.models import db, RawMaterial, RawReceipt, RawIssue, Unit, Category, Supplier, Warehouse, Division, User, PurchaseOrder
 from datetime import datetime
 from sqlalchemy import text
 
@@ -8,6 +8,7 @@ bp = Blueprint('raw_materials', __name__, url_prefix='/raw-materials')
 def ensure_columns():
     for tbl, col, typ in [('raw_receipts','entry_by','VARCHAR(100)'),
                           ('raw_receipts','unit_symbol','VARCHAR(10)'),
+                          ('raw_receipts','po_no','VARCHAR(50)'),
                           ('raw_receipts','mfg_date','TIMESTAMP'),
                           ('raw_receipts','exp_date','TIMESTAMP'),
                           ('raw_receipts','invoice_no','VARCHAR(50)'),
@@ -37,6 +38,7 @@ def index():
         receipts=RawReceipt.query.order_by(RawReceipt.receiving_date.desc()).limit(20).all(),
         issues=RawIssue.query.order_by(RawIssue.issue_date.desc()).limit(20).all(),
         now=datetime.utcnow(), users=User.query.all(),
+        po_list=PurchaseOrder.query.filter_by(status='Pending').order_by(PurchaseOrder.order_date.desc()).limit(50).all(),
         user=session.get('username')))
     resp.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
     return resp
@@ -96,6 +98,7 @@ def receipt():
         notes=request.form.get('notes', '').strip(),
         entry_by=request.form.get('entry_by', '').strip(),
         unit_symbol=request.form.get('unit_symbol', '').strip(),
+        po_no=request.form.get('po_no', '').strip(),
         created_by=session.get('user_id'))
     rm.current_qty = (rm.current_qty or 0) + qty
     rm.unit_cost = unit_cost

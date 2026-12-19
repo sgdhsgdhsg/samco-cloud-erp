@@ -47,7 +47,8 @@
       
       <div class="nav-label">Materials</div>
       <a class="nav-item {{ 'active' if nav=='raw_materials' }}" href="{{ url_for('raw_materials.index') }}"><svg><use href="#i-cube"/></svg>Raw Materials<span class="badge">{{ raw_count or 0 }}</span></a>
-      <div class="nav-label">Operations</div>
+            <div class="nav-label">Operations</div>
+      <a class="nav-item {{ 'active' if nav=='purchase_orders' }}" href="{{ url_for('purchase_orders.list') }}"><svg><use href="#i-cart"/></svg>Purchase Orders<span class="badge">{{ po_count or 0 }}</span></a>
       <a class="nav-item {{ 'active' if nav=='transfers' }}" href="{{ url_for('transfers.list') }}"><svg><use href="#i-transfer"/></svg>Transfers<span class="badge">{{ transfer_count or 0 }}</span></a>
       <a class="nav-item {{ 'active' if nav=='purchases' }}" href="{{ url_for('purchases.list') }}"><svg><use href="#i-cart"/></svg>Purchases<span class="badge">{{ purchase_count or 0 }}</span></a>
       <a class="nav-item {{ 'active' if nav=='sales' }}" href="{{ url_for('sales.list') }}"><svg><use href="#i-chart"/></svg>Sales<span class="badge">{{ sale_count or 0 }}</span></a>

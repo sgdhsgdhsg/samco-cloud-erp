@@ -263,3 +263,29 @@ class RawIssue(db.Model):
     exp_date = db.Column(db.DateTime)
     raw_material = db.relationship('RawMaterial')
     warehouse = db.relationship('Warehouse')
+
+
+# ২১. Purchase Order
+class PurchaseOrder(db.Model):
+    __tablename__ = 'purchase_orders'
+    id = db.Column(db.Integer, primary_key=True)
+    po_no = db.Column(db.String(50), unique=True, nullable=False)
+    supplier_id = db.Column(db.Integer, db.ForeignKey('suppliers.id'))
+    order_date = db.Column(db.DateTime, default=datetime.utcnow)
+    expected_date = db.Column(db.DateTime)
+    status = db.Column(db.String(30), default='Pending')  # Pending/Received/Cancelled
+    total_amount = db.Column(db.Float, default=0.0)
+    notes = db.Column(db.Text)
+    created_by = db.Column(db.Integer, db.ForeignKey('users.id'))
+    supplier = db.relationship('Supplier')
+
+# ২২. Purchase Order Item
+class POItem(db.Model):
+    __tablename__ = 'po_items'
+    id = db.Column(db.Integer, primary_key=True)
+    po_id = db.Column(db.Integer, db.ForeignKey('purchase_orders.id'), nullable=False)
+    raw_material_id = db.Column(db.Integer, db.ForeignKey('raw_materials.id'))
+    qty = db.Column(db.Float, default=0.0)
+    unit_price = db.Column(db.Float, default=0.0)
+    total = db.Column(db.Float, default=0.0)
+    raw_material = db.relationship('RawMaterial')
