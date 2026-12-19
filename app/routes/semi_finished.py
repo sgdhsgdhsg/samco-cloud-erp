@@ -132,3 +132,43 @@ def export():
     return send_file(buf, as_attachment=True,
         download_name='semi_finished_' + datetime.now().strftime('%Y%m%d') + '.xlsx',
         mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+
+
+@bp.route('/pending-view')
+def pending_view():
+    """New window: shows pending receipts from localStorage (client sends via POST)"""
+    return render_template('pending_view.html', nav='', prefix=bp.name, label='Semi-Finished' if bp.name=='semi_finished' else 'Finished Goods')
+
+@bp.post('/batch-save')
+def batch_save():
+    """Save all pending receipts to DB"""
+    data = request.get_json() or []
+    saved = 0
+    errors = []
+    for item in data:
+        mid = item.get('material_id')
+        qty = float(item.get('qty') or 0)
+        if not mid or qty <= 0:
+            errors.append(f"Invalid: {item}")
+            continue
+        x = FinishedGoods.query.get(mid)
+        if not x:
+            errors.append(f"Item {mid} not found")
+            continue
+        x.current_qty = (x.current_qty or 0) + qty
+        if item.get('unit_cost'): x.unit_cost = float(item['unit_cost'])
+        if item.get('batch_no'): x.batch_no = item['batch_no']
+        if item.get('mfg_date'):
+            try: x.mfg_date = datetime.strptime(item['mfg_date'], '%Y-%m-%d')
+            except: pass
+        if item.get('exp_date'):
+            try: x.exp_date = datetime.strptime(item['exp_date'], '%Y-%m-%d')
+            except: pass
+        if item.get('received_date'):
+            try: x.received_date = datetime.strptime(item['received_date'], '%Y-%m-%d')
+            except: pass
+        if item.get('unit_symbol'): x.unit_symbol = item['unit_symbol']
+        if item.get('received_by'): x.received_by = item['received_by']
+        saved += 1
+    db.session.commit()
+    return {'saved': saved, 'errors': errors}
