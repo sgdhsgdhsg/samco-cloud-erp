@@ -1,5 +1,5 @@
 from flask import Blueprint, render_template, request, redirect, url_for, flash, session, make_response
-from app.models import db, RawMaterial, RawReceipt, RawIssue, Unit, Category, Supplier, Warehouse, Division
+from app.models import db, RawMaterial, RawReceipt, RawIssue, Unit, Category, Supplier, Warehouse, Division, User
 from datetime import datetime
 
 bp = Blueprint('raw_materials', __name__, url_prefix='/raw-materials')
@@ -30,6 +30,7 @@ def index():
         receipts=RawReceipt.query.order_by(RawReceipt.receipt_date.desc()).limit(20).all(),
         issues=RawIssue.query.order_by(RawIssue.issue_date.desc()).limit(20).all(),
         now=datetime.utcnow(),
+        users=User.query.all(),
         user=session.get('username')))
     resp.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
     return resp
@@ -90,6 +91,8 @@ def receipt():
         receiving_date=recv_date,
         warehouse_id=request.form.get('warehouse_id') or rm.warehouse_id,
         notes=request.form.get('notes', '').strip(),
+        entry_by=request.form.get('entry_by', '').strip(),
+        unit_symbol=request.form.get('unit_symbol', '').strip(),
         created_by=session.get('user_id')
     )
     rm.current_qty = (rm.current_qty or 0) + qty
@@ -116,6 +119,9 @@ def issue():
         raw_material_id=rm_id, qty=qty,
         warehouse_id=request.form.get('warehouse_id') or rm.warehouse_id,
         notes=request.form.get('notes', '').strip(),
+        entry_by=request.form.get('entry_by', '').strip(),
+        unit_symbol=request.form.get('unit_symbol', '').strip(),
+        store=request.form.get('store', '').strip(),
         created_by=session.get('user_id')
     )
     rm.current_qty = (rm.current_qty or 0) - qty
@@ -235,3 +241,17 @@ def export_receipts():
     filename = f"raw_receipts_{datetime.now():%Y%m%d_%H%M}.xlsx"
     return send_file(buffer, as_attachment=True, download_name=filename,
                      mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+
+
+@bp.route('/api/material/<code>')
+def api_material(code):
+    """Return material details by SKU code (for auto-fill)"""
+    rm = RawMaterial.query.filter_by(sku=code).first()
+    if not rm:
+        return {'error': 'Not found'}, 404
+    return {
+        'sku': rm.sku,
+        'name': rm.name,
+        'unit': rm.unit.name if rm.unit else '',
+        'current_qty': rm.current_qty or 0
+    }
