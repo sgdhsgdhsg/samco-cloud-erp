@@ -65,7 +65,19 @@
         <input name="mfg_date" type="date" style="padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;">
         <input name="exp_date" type="date" style="padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;">
       </div>
-      <button type="submit" style="padding:10px;background:#10b981;color:#fff;border:none;border-radius:6px;cursor:pointer;font-weight:600;">+ Record Receipt</button>
+            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
+        <div><label style="color:#94a3b8;font-size:.75rem;">RECEIVED DATE</label>
+          <input name="received_date" type="date" style="width:100%;padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;"></div>
+        <div><label style="color:#94a3b8;font-size:.75rem;">UNIT</label>
+          <select name="unit_symbol" style="width:100%;padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;">
+            <option value="PCS">PCS</option><option value="Bottle">Bottle</option><option value="Carton">Carton</option>
+          </select></div>
+        <div><label style="color:#94a3b8;font-size:.75rem;">RECEIVED BY</label>
+          <select name="received_by" required style="width:100%;padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;">
+            <option value="">Select</option><option>Shamim</option><option>Khawar</option><option>Moniruzzaman</option>
+          </select></div>
+      </div>
+<button type="submit" style="padding:10px;background:#10b981;color:#fff;border:none;border-radius:6px;cursor:pointer;font-weight:600;">+ Record Receipt</button>
     </form>
   </div>
 

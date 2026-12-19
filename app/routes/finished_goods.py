@@ -10,7 +10,10 @@ def ensure_columns():
                      ('reorder_level','FLOAT'),('min_stock','FLOAT'),
                      ('batch_no','VARCHAR(50)'),('mfg_date','TIMESTAMP'),
                      ('exp_date','TIMESTAMP'),('notes','TEXT'),
-                     ('is_active','BOOLEAN')]:
+                     ('is_active','BOOLEAN'),
+                     ('received_by','VARCHAR(100)'),
+                     ('received_date','TIMESTAMP'),
+                     ('unit_symbol','VARCHAR(20)')]:
         try:
             db.session.execute(text("ALTER TABLE finished_goods ADD COLUMN IF NOT EXISTS " + col + " " + typ))
             db.session.commit()
@@ -87,6 +90,9 @@ def receipt():
     x.batch_no = request.form.get('batch_no','').strip() or x.batch_no
     x.mfg_date = pd(request.form.get('mfg_date')) or x.mfg_date
     x.exp_date = pd(request.form.get('exp_date')) or x.exp_date
+    x.received_by = request.form.get('received_by', '').strip() or x.received_by
+    x.received_date = pd(request.form.get('received_date')) or datetime.utcnow()
+    x.unit_symbol = request.form.get('unit_symbol', '').strip() or x.unit_symbol
     db.session.commit()
     flash('+' + str(qty) + ' ' + x.name + ' received','ok')
     return redirect(url_for('finished_goods.index'))
