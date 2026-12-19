@@ -14,7 +14,10 @@ def ensure_columns():
                           ('raw_receipts','receiving_date','TIMESTAMP'),
                           ('raw_issues','entry_by','VARCHAR(100)'),
                           ('raw_issues','unit_symbol','VARCHAR(10)'),
-                          ('raw_issues','store','VARCHAR(50)')]:
+                          ('raw_issues','store','VARCHAR(50)'),
+                          ('raw_issues','batch_no','VARCHAR(50)'),
+                          ('raw_issues','mfg_date','TIMESTAMP'),
+                          ('raw_issues','exp_date','TIMESTAMP')]:
         try:
             db.session.execute(text(f"ALTER TABLE {tbl} ADD COLUMN IF NOT EXISTS {col} {typ}"))
             db.session.commit()
@@ -115,6 +118,10 @@ def issue():
     if (rm.current_qty or 0) < qty:
         flash(f'Insufficient stock! Available: {rm.current_qty}', 'error')
         return redirect(url_for('raw_materials.index'))
+    def pd(val):
+        if not val: return None
+        try: return datetime.strptime(val, '%Y-%m-%d')
+        except: return None
     i = RawIssue(
         raw_material_id=rm_id, qty=qty,
         warehouse_id=request.form.get('warehouse_id') or rm.warehouse_id,
@@ -122,6 +129,10 @@ def issue():
         entry_by=request.form.get('entry_by', '').strip(),
         unit_symbol=request.form.get('unit_symbol', '').strip(),
         store=request.form.get('store', '').strip(),
+        batch_no=request.form.get('batch_no', '').strip(),
+        mfg_date=pd(request.form.get('mfg_date')),
+        exp_date=pd(request.form.get('exp_date')),
+        issue_date=pd(request.form.get('transfer_date')) or datetime.utcnow(),
         created_by=session.get('user_id'))
     rm.current_qty = (rm.current_qty or 0) - qty
     db.session.add(i); db.session.commit()

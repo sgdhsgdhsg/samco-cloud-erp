@@ -235,5 +235,8 @@ class RawIssue(db.Model):
     entry_by = db.Column(db.String(100))
     unit_symbol = db.Column(db.String(10))
     store = db.Column(db.String(50))
+    batch_no = db.Column(db.String(50))
+    mfg_date = db.Column(db.DateTime)
+    exp_date = db.Column(db.DateTime)
     raw_material = db.relationship('RawMaterial')
     warehouse = db.relationship('Warehouse')

@@ -240,6 +240,31 @@
   </div>
 </div>
 
+
+  <div style="background:#1e293b;border-radius:10px;padding:16px;margin-bottom:16px;">
+    <h2 style="color:#f1f5f9;margin:0 0 12px;">🏭 Recent Transfers to Production</h2>
+    <table style="width:100%;border-collapse:collapse;font-size:.8rem;">
+      <tr style="color:#94a3b8;border-bottom:1px solid #334155;">
+        <th style="padding:6px;text-align:left;">Material</th><th style="padding:6px;text-align:right;">Qty</th>
+        <th style="padding:6px;">Batch</th><th style="padding:6px;">MFG</th><th style="padding:6px;">EXP</th>
+        <th style="padding:6px;">Store</th><th style="padding:6px;">Entry By</th><th style="padding:6px;">Date</th>
+      </tr>
+      {% for i in issues %}
+      <tr style="border-bottom:1px solid #334155;">
+        <td style="padding:6px;color:#f1f5f9;">{{ i.raw_material.name if i.raw_material else '?' }}</td>
+        <td style="padding:6px;text-align:right;color:#f59e0b;">-{{ "%.2f"|format(i.qty) }} {{ i.unit_symbol or '' }}</td>
+        <td style="padding:6px;color:#94a3b8;">{{ i.batch_no or '-' }}</td>
+        <td style="padding:6px;color:#94a3b8;">{{ i.mfg_date.strftime('%d/%m/%y') if i.mfg_date else '-' }}</td>
+        <td style="padding:6px;color:#94a3b8;">{{ i.exp_date.strftime('%d/%m/%y') if i.exp_date else '-' }}</td>
+        <td style="padding:6px;"><span style="background:#3b82f6;color:#fff;padding:2px 8px;border-radius:10px;font-size:.7rem;">{{ i.store or 'Production' }}</span></td>
+        <td style="padding:6px;color:#6366f1;">{{ i.entry_by or '-' }}</td>
+        <td style="padding:6px;color:#94a3b8;">{{ i.issue_date.strftime('%d/%m/%y') if i.issue_date else '-' }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="8" style="padding:12px;color:#64748b;text-align:center;">No transfers yet.</td></tr>
+      {% endfor %}
+    </table>
+  </div>
 <script>
 function fillMaterialName() {
   const sel = document.getElementById('rm-code-select');
