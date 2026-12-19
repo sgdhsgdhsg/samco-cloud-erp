@@ -6,6 +6,20 @@ bp = Blueprint('raw_materials', __name__, url_prefix='/raw-materials')
 
 
 
+
+def ensure_columns():
+    from sqlalchemy import text
+    for tbl, col, typ in [('raw_receipts','entry_by','VARCHAR(100)'),
+                          ('raw_receipts','unit_symbol','VARCHAR(10)'),
+                          ('raw_issues','entry_by','VARCHAR(100)'),
+                          ('raw_issues','unit_symbol','VARCHAR(10)'),
+                          ('raw_issues','store','VARCHAR(50)')]:
+        try:
+            db.session.execute(text(f"ALTER TABLE {tbl} ADD COLUMN IF NOT EXISTS {col} {typ}"))
+            db.session.commit()
+        except Exception:
+            db.session.rollback()
+
 def ensure_raw_columns():
     """Idempotent: add mfg/exp/invoice/receiving columns if missing"""
     from sqlalchemy import text
