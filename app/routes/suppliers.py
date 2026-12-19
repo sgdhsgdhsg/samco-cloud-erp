@@ -50,11 +50,8 @@ def create():
         category=request.form.get('category',''),
         division_id=int(request.form.get('division_id') or 1),
         commercial_reg_no=request.form.get('commercial_reg_no','').strip(),
-        cr_expiry_date=parse_date(request.form.get('cr_expiry_date')),
         vat_number=request.form.get('vat_number','').strip(),
-        website=request.form.get('website','').strip(),
         road_no=request.form.get('road_no','').strip(),
-        building_no=request.form.get('building_no','').strip(),
         district=request.form.get('district','').strip(),
         city=request.form.get('city','').strip(),
         country=request.form.get('country','').strip(),
@@ -63,9 +60,6 @@ def create():
         designation=request.form.get('designation','').strip(),
         phone=request.form.get('phone','').strip(),
         whatsapp=request.form.get('whatsapp','').strip(),
-        payment_terms=request.form.get('payment_terms','').strip(),
-        bank_name=request.form.get('bank_name','').strip(),
-        iban_no=request.form.get('iban_no','').strip(),
     )
     db.session.add(s); db.session.commit()
     flash(f'Supplier "{s.name}" added','ok')

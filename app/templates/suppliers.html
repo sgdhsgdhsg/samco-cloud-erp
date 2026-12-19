@@ -56,13 +56,9 @@
       <div style="background:#0f172a;border-radius:8px;padding:12px;">
         <h3 style="color:#0ea5e9;margin:0 0 10px;font-size:.9rem;">🏢 Company Information</h3>
         <div class="field" style="margin-bottom:10px;"><label style="color:#94a3b8;font-size:.75rem;">Name *</label><input name="name" required style="width:100%;padding:8px;background:#1e293b;border:1px solid #334155;border-radius:6px;color:#f1f5f9;"></div>
-        <div class="grid-2" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
+        <div class="grid-2" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
           <div class="field"><label style="color:#94a3b8;font-size:.75rem;">Commercial Reg No (CR)</label><input name="commercial_reg_no" placeholder="CR Number" style="width:100%;padding:8px;background:#1e293b;border:1px solid #334155;border-radius:6px;color:#f1f5f9;"></div>
-          <div class="field"><label style="color:#94a3b8;font-size:.75rem;">CR Expiry Date</label><input name="cr_expiry_date" type="date" style="width:100%;padding:8px;background:#1e293b;border:1px solid #334155;border-radius:6px;color:#f1f5f9;"></div>
-        </div>
-        <div class="grid-2" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
           <div class="field"><label style="color:#94a3b8;font-size:.75rem;">VAT / Tax Number</label><input name="vat_number" placeholder="VAT No" style="width:100%;padding:8px;background:#1e293b;border:1px solid #334155;border-radius:6px;color:#f1f5f9;"></div>
-          <div class="field"><label style="color:#94a3b8;font-size:.75rem;">Website</label><input name="website" placeholder="https://" style="width:100%;padding:8px;background:#1e293b;border:1px solid #334155;border-radius:6px;color:#f1f5f9;"></div>
         </div>
       </div>
 
@@ -71,16 +67,13 @@
         <h3 style="color:#10b981;margin:0 0 10px;font-size:.9rem;">📍 Address</h3>
         <div class="grid-2" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
           <div class="field"><label style="color:#94a3b8;font-size:.75rem;">Road No</label><input name="road_no" style="width:100%;padding:8px;background:#1e293b;border:1px solid #334155;border-radius:6px;color:#f1f5f9;"></div>
-          <div class="field"><label style="color:#94a3b8;font-size:.75rem;">Building / Flat</label><input name="building_no" style="width:100%;padding:8px;background:#1e293b;border:1px solid #334155;border-radius:6px;color:#f1f5f9;"></div>
+          <div class="field"><label style="color:#94a3b8;font-size:.75rem;">District / Area</label><input name="district" style="width:100%;padding:8px;background:#1e293b;border:1px solid #334155;border-radius:6px;color:#f1f5f9;"></div>
         </div>
         <div class="grid-2" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
-          <div class="field"><label style="color:#94a3b8;font-size:.75rem;">District / Area</label><input name="district" style="width:100%;padding:8px;background:#1e293b;border:1px solid #334155;border-radius:6px;color:#f1f5f9;"></div>
-          <div class="field"><label style="color:#94a3b8;font-size:.75rem;">City *</label><input name="city" style="width:100%;padding:8px;background:#1e293b;border:1px solid #334155;border-radius:6px;color:#f1f5f9;"></div>
-        </div>
-        <div class="grid-2" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-          <div class="field"><label style="color:#94a3b8;font-size:.75rem;">Country</label><input name="country" value="Saudi Arabia" style="width:100%;padding:8px;background:#1e293b;border:1px solid #334155;border-radius:6px;color:#f1f5f9;"></div>
+          <div class="field"><label style="color:#94a3b8;font-size:.75rem;">City</label><input name="city" style="width:100%;padding:8px;background:#1e293b;border:1px solid #334155;border-radius:6px;color:#f1f5f9;"></div>
           <div class="field"><label style="color:#94a3b8;font-size:.75rem;">Postal Code</label><input name="postal_code" style="width:100%;padding:8px;background:#1e293b;border:1px solid #334155;border-radius:6px;color:#f1f5f9;"></div>
         </div>
+        <div class="field"><label style="color:#94a3b8;font-size:.75rem;">Country</label><input name="country" value="Saudi Arabia" style="width:100%;padding:8px;background:#1e293b;border:1px solid #334155;border-radius:6px;color:#f1f5f9;"></div>
       </div>
 
       <!-- 👤 CONTACT -->
@@ -90,27 +83,13 @@
           <div class="field"><label style="color:#94a3b8;font-size:.75rem;">Contact Person</label><input name="contact_person" style="width:100%;padding:8px;background:#1e293b;border:1px solid #334155;border-radius:6px;color:#f1f5f9;"></div>
           <div class="field"><label style="color:#94a3b8;font-size:.75rem;">Designation</label><input name="designation" style="width:100%;padding:8px;background:#1e293b;border:1px solid #334155;border-radius:6px;color:#f1f5f9;"></div>
         </div>
-        <div class="grid-2" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
+        <div class="grid-2" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
           <div class="field"><label style="color:#94a3b8;font-size:.75rem;">Phone (+966)</label><input name="phone" placeholder="+966..." style="width:100%;padding:8px;background:#1e293b;border:1px solid #334155;border-radius:6px;color:#f1f5f9;"></div>
           <div class="field"><label style="color:#94a3b8;font-size:.75rem;">WhatsApp</label><input name="whatsapp" placeholder="+966..." style="width:100%;padding:8px;background:#1e293b;border:1px solid #334155;border-radius:6px;color:#f1f5f9;"></div>
         </div>
       </div>
 
-      <!-- 💰 FINANCE -->
-      <div style="background:#0f172a;border-radius:8px;padding:12px;">
-        <h3 style="color:#8b5cf6;margin:0 0 10px;font-size:.9rem;">💰 Finance & Payment</h3>
-        <div class="grid-2" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
-          <div class="field"><label style="color:#94a3b8;font-size:.75rem;">Payment Terms</label>
-            <select name="payment_terms" style="width:100%;padding:8px;background:#1e293b;border:1px solid #334155;border-radius:6px;color:#f1f5f9;">
-              <option value="">Select</option><option>Cash</option><option>Credit 30 Days</option><option>Credit 60 Days</option><option>Credit 90 Days</option>
-            </select>
-          </div>
-          <div class="field"><label style="color:#94a3b8;font-size:.75rem;">Bank Name</label><input name="bank_name" style="width:100%;padding:8px;background:#1e293b;border:1px solid #334155;border-radius:6px;color:#f1f5f9;"></div>
-        </div>
-        <div class="field"><label style="color:#94a3b8;font-size:.75rem;">IBAN / Account No</label><input name="iban_no" style="width:100%;padding:8px;background:#1e293b;border:1px solid #334155;border-radius:6px;color:#f1f5f9;"></div>
-      </div>
-
-      <!-- CLASSIFICATION -->
+      <!-- 🏷️ CLASSIFICATION -->
       <div style="background:#0f172a;border-radius:8px;padding:12px;">
         <h3 style="color:#64748b;margin:0 0 10px;font-size:.9rem;">🏷️ Classification</h3>
         <div class="grid-2" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
