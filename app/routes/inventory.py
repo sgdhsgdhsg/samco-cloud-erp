@@ -129,3 +129,49 @@ def add():
     db.session.commit()
     flash(f'Stock +{quantity} added','ok')
     return redirect(url_for('inventory.list'))
+
+
+@bp.route('/overview/trace')
+def overview_trace():
+    import traceback
+    out = {}
+    steps = []
+    try:
+        ensure_inv_cols(); steps.append('1 ensure OK')
+    except Exception as e:
+        steps.append(f'1 ensure FAIL: {e}')
+    try:
+        mats = RawMaterial.query.order_by(RawMaterial.name).all()
+        steps.append(f'2 query OK: {len(mats)} rows')
+    except Exception as e:
+        steps.append(f'2 query FAIL: {e}'); mats=[]
+    try:
+        from app.currency import get_currency
+        cur = get_currency()
+        steps.append(f'3 currency OK: {type(cur).__name__} {cur}')
+    except Exception as e:
+        cur = {'symbol':'\u09f3','code':'BDT'}; steps.append(f'3 currency FAIL: {e}')
+    try:
+        if mats:
+            m = mats[0]
+            steps.append(f'4a unit: {m.unit.name if m.unit else None}')
+            steps.append(f'4b warehouse: {m.warehouse.name if m.warehouse else None}')
+            steps.append(f'4c reorder: {m.reorder_level} qty: {m.current_qty} cost: {m.unit_cost}')
+    except Exception as e:
+        steps.append(f'4 attrs FAIL: {e}')
+    try:
+        soon = datetime.utcnow() + timedelta(days=30)
+        exp = RawReceipt.query.filter(RawReceipt.exp_date != None, RawReceipt.exp_date <= soon).all()
+        steps.append(f'5 exp query OK: {len(exp)}')
+    except Exception as e:
+        steps.append(f'5 exp FAIL: {e}'); exp=[]
+    try:
+        html = render_template('inventory_overview.html', nav='inventory',
+            mats=mats, cur=cur, total_value=sum((m.current_qty or 0)*(m.unit_cost or 0) for m in mats),
+            low_count=0, empty_count=0, exp_count=len(exp), user=session.get('username'))
+        steps.append(f'6 TEMPLATE RENDER OK: {len(html)} chars')
+    except Exception as e:
+        steps.append(f'6 TEMPLATE FAIL: {e}')
+        steps.append(traceback.format_exc()[-1200:])
+    out['steps'] = steps
+    return out
