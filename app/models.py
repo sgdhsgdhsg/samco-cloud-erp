@@ -218,6 +218,8 @@ class RawReceipt(db.Model):
     warehouse_id = db.Column(db.Integer, db.ForeignKey('warehouses.id'))
     notes = db.Column(db.Text)
     created_by = db.Column(db.Integer, db.ForeignKey('users.id'))
+    entry_by = db.Column(db.String(100))
+    unit_symbol = db.Column(db.String(10))
     raw_material = db.relationship('RawMaterial')
     supplier = db.relationship('Supplier')
     warehouse = db.relationship('Warehouse')
