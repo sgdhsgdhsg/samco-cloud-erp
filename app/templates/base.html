@@ -44,7 +44,7 @@
       <a class="nav-item {{ 'active' if nav=='dash' }}" href="{{ url_for('dashboard') }}"><svg><use href="#i-grid"/></svg>Dashboard</a>
       <a class="nav-item {{ 'active' if nav=='products' }}" href="{{ url_for('products.list') }}"><svg><use href="#i-cube"/></svg>Products<span class="badge">{{ product_count or 0 }}</span></a>
       <a class="nav-item {{ 'active' if nav=='inventory' }}" href="{{ url_for('inventory.list') }}"><svg><use href="#i-box"/></svg>Inventory</a>
-      <a class="nav-item {{ \'active\' if nav==\'inventory\' }}" href="{{ url_for(\'inventory.overview') }}" style="padding-left:32px;font-size:.85rem;opacity:.85;">📊 Overview</a>
+      <a class="nav-item {{ 'active' if nav=='inventory' }}" href="{{ url_for('inventory.overview') }}" style="padding-left:32px;font-size:.85rem;opacity:.85;">📊 Overview</a>
       
       <div class="nav-label">Materials</div>
       <a class="nav-item {{ 'active' if nav=='raw_materials' }}" href="{{ url_for('raw_materials.index') }}"><svg><use href="#i-cube"/></svg>Raw Materials<span class="badge">{{ raw_count or 0 }}</span></a>
