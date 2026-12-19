@@ -90,9 +90,7 @@
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
         <div><label style="color:#94a3b8;font-size:.75rem;">INV NO</label>
           <input name="invoice_no" placeholder="Invoice No" style="width:100%;padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;"></div>
-        <div><label style="color:#94a3b8;font-size:.75rem;">P.O NO</label>
-          <input name="po_no" placeholder="P.O Number" list="po-list" style="width:100%;padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;">
-          <datalist id="po-list">{% set po_list = db.session.query(PurchaseOrder).filter_by(status='Pending').order_by(PurchaseOrder.order_date.desc()).limit(50).all() %}{% for o in po_list %}<option value="{{ o.po_no }}">{{ o.po_no }} - {{ o.supplier.name if o.supplier else '' }}</option>{% endfor %}</datalist></div>
+        <div><label style="color:#94a3b8;font-size:.75rem;">P.O NO</label><input name="po_no" placeholder="P.O Number" style="width:100%;padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;"></div>
         <div><label style="color:#94a3b8;font-size:.75rem;">RM CODE</label>
           <select name="raw_material_id" id="rm-code-select" required onchange="fillMaterialName()" style="width:100%;padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;">
             <option value="">-- Select RM Code --</option>
