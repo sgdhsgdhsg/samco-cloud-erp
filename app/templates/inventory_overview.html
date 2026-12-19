@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block crumb %}Inventory{% endblock %}
+{% block content %}
+<div style="padding:20px;">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px;">
+    <h1 style="color:#f1f5f9;margin:0;">📦 Inventory Overview</h1>
+    <a href="{{ url_for('inventory.overview_export') }}" style="padding:8px 16px;background:#3b82f6;color:#fff;border-radius:6px;text-decoration:none;font-size:.85rem;">📊 Export Excel</a>
+  </div>
+  <div style="display:flex;gap:14px;flex-wrap:wrap;margin-bottom:16px;">
+    <div style="flex:1;min-width:150px;background:#1e293b;border-left:4px solid #3b82f6;border-radius:10px;padding:14px;">
+      <div style="color:#94a3b8;font-size:.8rem;">Total SKUs</div>
+      <div style="color:#f1f5f9;font-size:1.8rem;font-weight:700;">{{ mats|length }}</div>
+    </div>
+    <div style="flex:1;min-width:150px;background:#1e293b;border-left:4px solid #10b981;border-radius:10px;padding:14px;">
+      <div style="color:#94a3b8;font-size:.8rem;">Total Value</div>
+      <div style="color:#10b981;font-size:1.6rem;font-weight:700;">{{ cur.symbol }}{{ "%.0f"|format(total_value) }}</div>
+    </div>
+    <div style="flex:1;min-width:150px;background:#1e293b;border-left:4px solid #ef4444;border-radius:10px;padding:14px;">
+      <div style="color:#94a3b8;font-size:.8rem;">Low Stock</div>
+      <div style="color:#ef4444;font-size:1.8rem;font-weight:700;">{{ low_count }}</div>
+    </div>
+    <div style="flex:1;min-width:150px;background:#1e293b;border-left:4px solid #f59e0b;border-radius:10px;padding:14px;">
+      <div style="color:#94a3b8;font-size:.8rem;">Expiring ≤30d</div>
+      <div style="color:#f59e0b;font-size:1.8rem;font-weight:700;">{{ exp_count }}</div>
+    </div>
+  </div>
+  <div style="margin-bottom:12px;">
+    <input id="q" onkeyup="flt()" placeholder="🔍 Search SKU / Name / Unit..." style="width:100%;padding:10px;background:#1e293b;border:1px solid #334155;border-radius:8px;color:#f1f5f9;">
+  </div>
+  <div style="background:#1e293b;border-radius:10px;padding:16px;overflow-x:auto;">
+    <table id="invTable" style="width:100%;border-collapse:collapse;font-size:.85rem;min-width:760px;">
+      <tr style="color:#94a3b8;border-bottom:1px solid #334155;">
+        <th style="padding:8px;">#</th><th style="padding:8px;text-align:left;">SKU</th>
+        <th style="padding:8px;text-align:left;">Name</th><th style="padding:8px;">Type</th>
+        <th style="padding:8px;">Unit</th><th style="padding:8px;">Warehouse</th>
+        <th style="padding:8px;text-align:right;">Qty</th><th style="padding:8px;text-align:right;">Value</th>
+        <th style="padding:8px;">Status</th>
+      </tr>
+      {% for m in mats %}
+      <tr style="border-bottom:1px solid #334155;">
+        <td style="padding:8px;color:#475569;">{{ loop.index }}</td>
+        <td style="padding:8px;color:#6366f1;font-family:monospace;font-weight:700;">{{ m.sku }}</td>
+        <td style="padding:8px;color:#f1f5f9;">{{ m.name }}</td>
+        <td style="padding:8px;"><span style="background:#0ea5e9;color:#fff;padding:2px 8px;border-radius:10px;font-size:.7rem;">Raw</span></td>
+        <td style="padding:8px;color:#94a3b8;">{{ m.unit.name if m.unit else '-' }}</td>
+        <td style="padding:8px;color:#94a3b8;">{{ m.warehouse.name if m.warehouse else '-' }}</td>
+        <td style="padding:8px;color:#f1f5f9;text-align:right;">{{ "%.2f"|format(m.current_qty or 0) }}</td>
+        <td style="padding:8px;color:#10b981;text-align:right;">{{ cur.symbol }}{{ "%.0f"|format((m.current_qty or 0)*(m.unit_cost or 0)) }}</td>
+        <td style="padding:8px;">
+          {% if (m.current_qty or 0) <= 0 %}<span style="background:#64748b;color:#fff;padding:2px 8px;border-radius:10px;font-size:.7rem;">Empty</span>
+          {% elif (m.current_qty or 0) <= (m.reorder_level or 0) %}<span style="background:#ef4444;color:#fff;padding:2px 8px;border-radius:10px;font-size:.7rem;">Low</span>
+          {% else %}<span style="background:#10b981;color:#fff;padding:2px 8px;border-radius:10px;font-size:.7rem;">OK</span>{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </table>
+  </div>
+</div>
+<script>
+function flt(){var v=document.getElementById('q').value.toLowerCase();
+document.querySelectorAll('#invTable tr').forEach(function(r,i){if(i==0)return;
+r.style.display=r.textContent.toLowerCase().includes(v)?'':'none';});}
+</script>
+{% endblock %}

@@ -1,5 +1,5 @@
-from flask import Blueprint, render_template, request, redirect, url_for, flash, session
-from app.models import db, Product, Inventory, Division
+from flask import make_response, Blueprint, render_template, request, redirect, url_for, flash, session
+from app.models import db, RawMaterial, RawReceipt, Unit, Warehouse,  db, Product, Inventory, Division
 from datetime import datetime
 
 bp = Blueprint('inventory', __name__, url_prefix='/inventory')
@@ -46,3 +46,54 @@ def add():
     
     db.session.commit()
     return redirect(url_for('inventory.list'))
+
+
+@bp.route('/overview')
+def overview():
+    """Phase 1: Consolidated stock view (Raw Materials)"""
+    from app.currency import get_currency
+    ensure_inv_cols()
+    mats = RawMaterial.query.order_by(RawMaterial.name).all()
+    cur = get_currency()
+    total_value = sum((m.current_qty or 0)*(m.unit_cost or 0) for m in mats)
+    low = [m for m in mats if (m.current_qty or 0) <= (m.reorder_level or 0)]
+    empty = [m for m in mats if (m.current_qty or 0) <= 0]
+    # expiring soon (30 days) from receipts
+    from datetime import timedelta
+    soon = datetime.utcnow() + timedelta(days=30)
+    exp_rows = RawReceipt.query.filter(RawReceipt.exp_date != None, RawReceipt.exp_date <= soon).all()
+    resp = make_response(render_template('inventory_overview.html', nav='inventory',
+        mats=mats, cur=cur, total_value=total_value,
+        low_count=len(low), empty_count=len(empty), exp_count=len(exp_rows),
+        user=session.get('username')))
+    resp.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
+    return resp
+
+@bp.route('/overview/export')
+def overview_export():
+    from openpyxl import Workbook
+    from io import BytesIO
+    from flask import send_file
+    mats = RawMaterial.query.order_by(RawMaterial.name).all()
+    wb = Workbook(); ws = wb.active; ws.title = "Inventory"
+    ws.append(['SKU','Name','Type','Unit','Warehouse','Qty','Unit Cost','Value','Reorder','Status'])
+    for m in mats:
+        st = 'Empty' if (m.current_qty or 0)<=0 else ('Low' if (m.current_qty or 0)<=(m.reorder_level or 0) else 'OK')
+        ws.append([m.sku, m.name, 'Raw', m.unit.name if m.unit else '',
+                   m.warehouse.name if m.warehouse else '', m.current_qty or 0,
+                   m.unit_cost or 0, (m.current_qty or 0)*(m.unit_cost or 0),
+                   m.reorder_level or 0, st])
+    buf = BytesIO(); wb.save(buf); buf.seek(0)
+    return send_file(buf, as_attachment=True,
+        download_name=f"inventory_{datetime.now():%Y%m%d}.xlsx",
+        mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+
+@bp.route('/overview/debug')
+def overview_debug():
+    out = {}
+    try:
+        out['raw_cols'] = [c.name for c in RawMaterial.__table__.columns]
+        out['count'] = RawMaterial.query.count()
+    except Exception as e:
+        out['err'] = str(e)
+    return out

@@ -291,3 +291,28 @@ class POItem(db.Model):
     unit_price = db.Column(db.Float, default=0.0)
     total = db.Column(db.Float, default=0.0)
     raw_material = db.relationship('RawMaterial')
+
+
+# ২৩. Semi-Finished Goods (Phase 2)
+class SemiFinished(db.Model):
+    __tablename__ = 'semi_finished'
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(200), nullable=False)
+    sku = db.Column(db.String(50), unique=True)
+    unit_id = db.Column(db.Integer, db.ForeignKey('units.id'))
+    warehouse_id = db.Column(db.Integer, db.ForeignKey('warehouses.id'))
+    current_qty = db.Column(db.Float, default=0.0)
+    unit_cost = db.Column(db.Float, default=0.0)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+# ২৪. Finished Goods (Phase 2)
+class FinishedGoods(db.Model):
+    __tablename__ = 'finished_goods'
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(200), nullable=False)
+    sku = db.Column(db.String(50), unique=True)
+    unit_id = db.Column(db.Integer, db.ForeignKey('units.id'))
+    warehouse_id = db.Column(db.Integer, db.ForeignKey('warehouses.id'))
+    current_qty = db.Column(db.Float, default=0.0)
+    unit_cost = db.Column(db.Float, default=0.0)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
