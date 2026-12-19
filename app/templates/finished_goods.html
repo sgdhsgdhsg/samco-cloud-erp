@@ -18,7 +18,7 @@
   <div style="display:flex;gap:12px;margin-bottom:16px;flex-wrap:wrap;">
     <button id="tab-master" onclick="showPanel('master')" class="tab-finished_goods active">📋 Master</button>
     <button id="tab-receipt" onclick="showPanel('receipt')" class="tab-finished_goods">📥 Receipt</button>
-    <button id="tab-issue" onclick="showPanel('issue')" class="tab-finished_goods">📤 Issue</button>
+    <button id="tab-issue" onclick="showPanel('issue')" class="tab-finished_goods">🏭 Transfer to Production</button>
   </div>
   <style>
     .tab-finished_goods{flex:1;min-width:140px;padding:12px;background:#1e293b;color:#94a3b8;border:2px solid #334155;border-radius:10px;cursor:pointer;font-weight:600;}
@@ -87,16 +87,48 @@
   </div>
 
   <div id="panel-issue" class="panel-finished_goods" style="display:none;background:#1e293b;border-radius:10px;padding:16px;">
-    <h2 style="color:#f1f5f9;margin:0 0 12px;">📤 Issue (To Next Stage)</h2>
-    <form method="post" action="{{ url_for('finished_goods.issue') }}" style="display:flex;flex-direction:column;gap:10px;">
-      <select name="material_id" required style="padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;">
-        <option value="">-- Select Item --</option>{% for x in mats %}<option value="{{x.id}}">{{x.sku}} - {{x.name}} ({{ "%.2f"|format(x.current_qty or 0) }})</option>{% endfor %}
-      </select>
-      <input name="qty" type="number" step="0.01" placeholder="Quantity" required style="padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;">
-      <button type="submit" style="padding:10px;background:#f59e0b;color:#fff;border:none;border-radius:6px;cursor:pointer;font-weight:600;">- Issue</button>
+    <h2 style="color:#f1f5f9;margin:0 0 12px;">🏭 Transfer to Production</h2>
+    <form method="post" action="{{ url_for('finished_goods.issue') }}" id="transfer-form" style="display:flex;flex-direction:column;gap:10px;">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <div><label style="color:#94a3b8;font-size:.75rem;">TRANSFER DATE</label>
+          <input name="transfer_date" type="date" style="width:100%;padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;"></div>
+        <div><label style="color:#94a3b8;font-size:.75rem;">FG CODE</label>
+          <select name="material_id" id="fg-code-select" required onchange="fillProductName()" style="width:100%;padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;">
+            <option value="">-- Select FG Code --</option>{% for x in mats %}<option value="{{x.id}}" data-name="{{x.name}}">{{x.sku}} - {{x.name}}</option>{% endfor %}
+          </select></div>
+      </div>
+      <div><label style="color:#94a3b8;font-size:.75rem;">PRODUCT NAME</label>
+        <input id="product-name" readonly placeholder="Auto-filled" style="width:100%;padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#10b981;font-weight:600;"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <div><label style="color:#94a3b8;font-size:.75rem;">BATCH NO</label>
+          <input name="batch_no" placeholder="Batch No" style="width:100%;padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;"></div>
+        <div><label style="color:#94a3b8;font-size:.75rem;">QTY</label>
+          <input name="qty" type="number" step="0.01" required placeholder="Quantity" style="width:100%;padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;"></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <div><label style="color:#94a3b8;font-size:.75rem;">MFG DATE</label>
+          <input name="mfg_date" type="date" style="width:100%;padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;"></div>
+        <div><label style="color:#94a3b8;font-size:.75rem;">EXP DATE</label>
+          <input name="exp_date" type="date" style="width:100%;padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;"></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
+        <div><label style="color:#94a3b8;font-size:.75rem;">UNIT</label>
+          <select name="unit_symbol" style="width:100%;padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;">
+            <option value="PCS">PCS</option><option value="Bottle">Bottle</option><option value="Carton">Carton</option>
+          </select></div>
+        <div><label style="color:#94a3b8;font-size:.75rem;">ENTRY BY</label>
+          <select name="entry_by" required style="width:100%;padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;">
+            <option value="">Select</option><option>Shamim</option><option>Khawar</option><option>Moniruzzaman</option>
+          </select></div>
+        <div><label style="color:#94a3b8;font-size:.75rem;">STORE</label>
+          <select name="store" required style="width:100%;padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;">
+            <option value="">Select</option><option>Store 1</option><option>Store 2</option>
+          </select></div>
+      </div>
+      <input name="notes" placeholder="Production order / notes" style="padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;">
+      <button type="submit" style="padding:10px;background:#f59e0b;color:#fff;border:none;border-radius:6px;cursor:pointer;font-weight:600;">- Transfer to Production</button>
     </form>
   </div>
-</div>
 <script>
 var KEY = 'fg_pending';
 var API = '/finished_goods/batch-save';

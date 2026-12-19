@@ -111,6 +111,9 @@ def issue():
         flash('Insufficient! Available: ' + str(x.current_qty),'error')
         return redirect(url_for('semi_finished.index'))
     x.current_qty = (x.current_qty or 0) - qty
+    x.entry_by = request.form.get('entry_by', '').strip()
+    x.unit_symbol = request.form.get('unit_symbol', '').strip()
+    x.store = request.form.get('store', '').strip()
     db.session.commit()
     flash('-' + str(qty) + ' ' + x.name + ' issued','ok')
     return redirect(url_for('semi_finished.index'))
