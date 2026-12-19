@@ -6,20 +6,22 @@ from sqlalchemy import text
 bp = Blueprint('semi_finished', __name__, url_prefix='/semi-finished')
 
 def ensure_columns():
+    results = []
     for col, typ in [('category_id','INTEGER'),('supplier_id','INTEGER'),
                      ('reorder_level','FLOAT'),('min_stock','FLOAT'),
                      ('batch_no','VARCHAR(50)'),('mfg_date','TIMESTAMP'),
                      ('exp_date','TIMESTAMP'),('notes','TEXT'),
-                     ('is_active','BOOLEAN'),
-                     ('received_by','VARCHAR(100)'),
-                     ('received_date','TIMESTAMP'),
-                     ('unit_symbol','VARCHAR(20)')]:
+                     ('is_active','BOOLEAN'),('received_by','VARCHAR(100)'),
+                     ('received_date','TIMESTAMP'),('unit_symbol','VARCHAR(20)'),
+                     ('entry_by','VARCHAR(100)'),('store','VARCHAR(50)')]:
         try:
             db.session.execute(text("ALTER TABLE semi_finished ADD COLUMN IF NOT EXISTS " + col + " " + typ))
             db.session.commit()
-        except Exception:
+            results.append(col + ':ok')
+        except Exception as e:
             db.session.rollback()
-
+            results.append(col + ':ERR[' + str(e)[:70] + ']')
+    return results
 def pd(val):
     if not val: return None
     try: return datetime.strptime(val, '%Y-%m-%d')
@@ -185,7 +187,7 @@ def trace_route():
     TPL = 'semi_finished.html' if 'semi' in __file__ else 'finished_goods.html'
     NAV = 'semi_finished' if 'semi' in __file__ else 'finished_goods'
     try:
-        ensure_columns(); steps.append('1 ensure OK')
+        res = ensure_columns(); steps.append('1 ensure: ' + ' | '.join(res))
     except Exception as e:
         steps.append('1 ensure FAIL: ' + str(e))
     try:
@@ -203,7 +205,7 @@ def trace_route():
         mats = MODEL.query.all()
         steps.append('4 query OK: ' + str(len(mats)))
     except Exception as e:
-        steps.append('4 query FAIL: ' + str(e)); mats = []
+        steps.append('4 query FAIL: ' + str(e)); db.session.rollback(); mats = []
     try:
         from app.currency import get_currency
         cur = get_currency()
