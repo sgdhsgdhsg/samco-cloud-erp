@@ -202,3 +202,43 @@ def init_raw():
         return redirect(url_for('raw_materials.index'))
     except Exception as e:
         return {'status':'error','message':str(e)}
+
+
+@bp.route('/debug')
+def debug():
+    import traceback
+    out = {}
+    # ১. columns check
+    try:
+        ensure_columns()
+        out['ensure_columns'] = 'OK'
+    except Exception as e:
+        out['ensure_columns'] = f'FAIL: {e}'
+    # ২. DB table columns
+    try:
+        from sqlalchemy import inspect
+        cols = [c['name'] for c in inspect(db.engine).get_columns('raw_receipts')]
+        out['db_raw_receipts_columns'] = cols
+    except Exception as e:
+        out['db_columns'] = f'FAIL: {e}'
+    # ৩. model columns
+    try:
+        out['model_raw_receipts_columns'] = [c.name for c in RawReceipt.__table__.columns]
+    except Exception as e:
+        out['model_columns'] = f'FAIL: {e}'
+    # ৪. test insert (rollback)
+    try:
+        rm = RawMaterial.query.first()
+        if not rm:
+            out['test_insert'] = 'SKIP: no raw material'
+        else:
+            rr = RawReceipt(raw_material_id=rm.id, qty=1, unit_cost=1, total_cost=1,
+                entry_by='Test', unit_symbol='KG', invoice_no='DBG', batch_no='B1',
+                receiving_date=datetime.utcnow(), created_by=session.get('user_id'))
+            db.session.add(rr); db.session.flush()
+            db.session.rollback()
+            out['test_insert'] = 'OK — receipt insert works'
+    except Exception as e:
+        out['test_insert'] = f'FAIL: {e}'
+        out['trace'] = traceback.format_exc()[-800:]
+    return out
