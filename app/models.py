@@ -278,6 +278,7 @@ class PurchaseOrder(db.Model):
     notes = db.Column(db.Text)
     created_by = db.Column(db.Integer, db.ForeignKey('users.id'))
     supplier = db.relationship('Supplier')
+    items = db.relationship('POItem', backref='purchase_order', lazy='dynamic')
 
 # ২২. Purchase Order Item
 class POItem(db.Model):

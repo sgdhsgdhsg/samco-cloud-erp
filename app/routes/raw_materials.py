@@ -38,7 +38,6 @@ def index():
         receipts=RawReceipt.query.order_by(RawReceipt.receiving_date.desc()).limit(20).all(),
         issues=RawIssue.query.order_by(RawIssue.issue_date.desc()).limit(20).all(),
         now=datetime.utcnow(), users=User.query.all(),
-        po_list=PurchaseOrder.query.filter_by(status='Pending').order_by(PurchaseOrder.order_date.desc()).limit(50).all(),
         user=session.get('username')))
     resp.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
     return resp
