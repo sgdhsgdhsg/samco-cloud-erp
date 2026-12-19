@@ -175,3 +175,47 @@ def batch_save():
         saved += 1
     db.session.commit()
     return {'saved': saved, 'errors': errors}
+
+
+@bp.route('/trace')
+def trace_route():
+    import traceback
+    steps = []
+    MODEL = SemiFinished if 'semi' in __file__ else FinishedGoods
+    TPL = 'semi_finished.html' if 'semi' in __file__ else 'finished_goods.html'
+    NAV = 'semi_finished' if 'semi' in __file__ else 'finished_goods'
+    try:
+        ensure_columns(); steps.append('1 ensure OK')
+    except Exception as e:
+        steps.append('1 ensure FAIL: ' + str(e))
+    try:
+        cols = [c.name for c in MODEL.__table__.columns]
+        steps.append('2 model cols: ' + ','.join(cols))
+        steps.append('2b has entry_by: ' + str('entry_by' in cols) + ' has store: ' + str('store' in cols))
+    except Exception as e:
+        steps.append('2 model FAIL: ' + str(e))
+    try:
+        x = MODEL(name='T', sku='T1', entry_by='Shamim', store='Store 1', unit_symbol='PCS')
+        steps.append('3 instantiate OK: ' + x.entry_by)
+    except Exception as e:
+        steps.append('3 instantiate FAIL: ' + str(e))
+    try:
+        mats = MODEL.query.all()
+        steps.append('4 query OK: ' + str(len(mats)))
+    except Exception as e:
+        steps.append('4 query FAIL: ' + str(e)); mats = []
+    try:
+        from app.currency import get_currency
+        cur = get_currency()
+    except Exception:
+        cur = {'symbol':'\ufdfc','code':'SAR'}
+    try:
+        html = render_template(TPL, nav=NAV, mats=mats, cur=cur, total_value=0, low=[],
+            units=Unit.query.all(), categories=Category.query.all(),
+            suppliers=Supplier.query.all(), warehouses=Warehouse.query.all(),
+            user='test')
+        steps.append('5 TEMPLATE RENDER OK: ' + str(len(html)) + ' chars')
+    except Exception as e:
+        steps.append('5 TEMPLATE FAIL: ' + str(e))
+        steps.append(traceback.format_exc()[-1000:])
+    return {'steps': steps}
