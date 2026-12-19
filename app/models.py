@@ -238,6 +238,7 @@ class RawReceipt(db.Model):
     receiving_date = db.Column(db.DateTime, default=datetime.utcnow)
     warehouse_id = db.Column(db.Integer, db.ForeignKey('warehouses.id'))
     notes = db.Column(db.Text)
+    po_no = db.Column(db.String(50))
     created_by = db.Column(db.Integer, db.ForeignKey('users.id'))
     entry_by = db.Column(db.String(100))
     unit_symbol = db.Column(db.String(10))

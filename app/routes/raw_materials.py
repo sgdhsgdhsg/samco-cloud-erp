@@ -228,6 +228,12 @@ def debug():
         out['model_raw_receipts_columns'] = [c.name for c in RawReceipt.__table__.columns]
     except Exception as e:
         out['model_columns'] = f'FAIL: {e}'
+    # ৩b. supplier relationship + po_no check
+    try:
+        out['has_supplier_rel'] = hasattr(RawReceipt, 'supplier')
+        out['has_po_no_col'] = 'po_no' in [c.name for c in RawReceipt.__table__.columns]
+    except Exception as e:
+        out['rel_check'] = f'FAIL: {e}'
     # ৪. test insert (rollback)
     try:
         rm = RawMaterial.query.first()
