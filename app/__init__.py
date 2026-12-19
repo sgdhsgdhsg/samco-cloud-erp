@@ -19,6 +19,8 @@ def create_app():
     from app.routes.settings import bp as settings_bp
     from app.routes.raw_materials import bp as raw_materials_bp
     from app.routes.purchase_orders import bp as purchase_orders_bp
+    from app.routes.semi_finished import bp as semi_finished_bp
+    from app.routes.finished_goods import bp as finished_goods_bp
     app.register_blueprint(products_bp)
     app.register_blueprint(inventory_bp)
     app.register_blueprint(suppliers_bp)
@@ -32,4 +34,6 @@ def create_app():
     app.register_blueprint(settings_bp)
     app.register_blueprint(raw_materials_bp)
     app.register_blueprint(purchase_orders_bp)
+    app.register_blueprint(semi_finished_bp)
+    app.register_blueprint(finished_goods_bp)
     return app

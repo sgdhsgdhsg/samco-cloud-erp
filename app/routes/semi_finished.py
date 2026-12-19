@@ -1,0 +1,128 @@
+from flask import Blueprint, render_template, request, redirect, url_for, flash, session, make_response, send_file
+from app.models import db, SemiFinished, Unit, Category, Supplier, Warehouse, User
+from datetime import datetime, timedelta
+from sqlalchemy import text
+
+bp = Blueprint('semi_finished', __name__, url_prefix='/semi-finished')
+
+def ensure_columns():
+    for col, typ in [('category_id','INTEGER'),('supplier_id','INTEGER'),
+                     ('reorder_level','FLOAT'),('min_stock','FLOAT'),
+                     ('batch_no','VARCHAR(50)'),('mfg_date','TIMESTAMP'),
+                     ('exp_date','TIMESTAMP'),('notes','TEXT'),
+                     ('is_active','BOOLEAN')]:
+        try:
+            db.session.execute(text("ALTER TABLE semi_finished ADD COLUMN IF NOT EXISTS " + col + " " + typ))
+            db.session.commit()
+        except Exception:
+            db.session.rollback()
+
+def pd(val):
+    if not val: return None
+    try: return datetime.strptime(val, '%Y-%m-%d')
+    except: return None
+
+@bp.route('/')
+def index():
+    try: db.create_all()
+    except Exception: db.session.rollback()
+    ensure_columns()
+    mats = SemiFinished.query.order_by(SemiFinished.name).all()
+    total_value = sum((x.current_qty or 0)*(x.unit_cost or 0) for x in mats)
+    low = [x for x in mats if (x.current_qty or 0) <= (x.reorder_level or 0)]
+    try:
+        from app.currency import get_currency
+        cur = get_currency()
+    except Exception:
+        cur = {'symbol':'﷼','code':'SAR'}
+    resp = make_response(render_template('semi_finished.html', nav='semi_finished',
+        mats=mats, total_value=total_value, low=low, cur=cur,
+        units=Unit.query.all(), categories=Category.query.all(),
+        suppliers=Supplier.query.all(), warehouses=Warehouse.query.all(),
+        user=session.get('username')))
+    resp.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
+    return resp
+
+@bp.post('/add_material')
+def add_material():
+    ensure_columns()
+    name = request.form.get('name','').strip()
+    sku = request.form.get('sku','').strip()
+    if not name or not sku:
+        flash('Name and SKU required','error'); return redirect(url_for('semi_finished.index'))
+    if SemiFinished.query.filter_by(sku=sku).first():
+        flash('SKU ' + sku + ' exists','error'); return redirect(url_for('semi_finished.index'))
+    x = SemiFinished(name=name, sku=sku,
+        unit_id=request.form.get('unit_id') or None,
+        category_id=request.form.get('category_id') or None,
+        warehouse_id=request.form.get('warehouse_id') or None,
+        supplier_id=request.form.get('supplier_id') or None,
+        reorder_level=float(request.form.get('reorder_level') or 0),
+        unit_cost=float(request.form.get('unit_cost') or 0))
+    db.session.add(x); db.session.commit()
+    flash('Semi-Finished "' + name + '" added','ok')
+    return redirect(url_for('semi_finished.index'))
+
+@bp.post('/delete_material/<int:mid>')
+def delete_material(mid):
+    x = SemiFinished.query.get(mid)
+    if x:
+        db.session.delete(x); db.session.commit()
+        flash('Deleted ' + x.name,'ok')
+    return redirect(url_for('semi_finished.index'))
+
+@bp.post('/receipt')
+def receipt():
+    ensure_columns()
+    mid = request.form.get('material_id')
+    qty = float(request.form.get('qty') or 0)
+    if not mid or qty <= 0:
+        flash('Item and qty required','error'); return redirect(url_for('semi_finished.index'))
+    x = SemiFinished.query.get(mid)
+    if not x:
+        flash('Item not found','error'); return redirect(url_for('semi_finished.index'))
+    x.current_qty = (x.current_qty or 0) + qty
+    uc = request.form.get('unit_cost')
+    if uc: x.unit_cost = float(uc)
+    x.batch_no = request.form.get('batch_no','').strip() or x.batch_no
+    x.mfg_date = pd(request.form.get('mfg_date')) or x.mfg_date
+    x.exp_date = pd(request.form.get('exp_date')) or x.exp_date
+    db.session.commit()
+    flash('+' + str(qty) + ' ' + x.name + ' received','ok')
+    return redirect(url_for('semi_finished.index'))
+
+@bp.post('/issue')
+def issue():
+    ensure_columns()
+    mid = request.form.get('material_id')
+    qty = float(request.form.get('qty') or 0)
+    if not mid or qty <= 0:
+        flash('Item and qty required','error'); return redirect(url_for('semi_finished.index'))
+    x = SemiFinished.query.get(mid)
+    if not x:
+        flash('Item not found','error'); return redirect(url_for('semi_finished.index'))
+    if (x.current_qty or 0) < qty:
+        flash('Insufficient! Available: ' + str(x.current_qty),'error')
+        return redirect(url_for('semi_finished.index'))
+    x.current_qty = (x.current_qty or 0) - qty
+    db.session.commit()
+    flash('-' + str(qty) + ' ' + x.name + ' issued','ok')
+    return redirect(url_for('semi_finished.index'))
+
+@bp.route('/export')
+def export():
+    from openpyxl import Workbook
+    from io import BytesIO
+    mats = SemiFinished.query.order_by(SemiFinished.name).all()
+    wb = Workbook(); ws = wb.active; ws.title = 'Semi-Finished'
+    ws.append(['SKU','Name','Unit','Warehouse','Qty','Unit Cost','Value','Reorder','Status'])
+    for x in mats:
+        st = 'Empty' if (x.current_qty or 0)<=0 else ('Low' if (x.current_qty or 0)<=(x.reorder_level or 0) else 'OK')
+        ws.append([x.sku, x.name, x.unit.name if x.unit else '',
+                   x.warehouse.name if x.warehouse else '', x.current_qty or 0,
+                   x.unit_cost or 0, (x.current_qty or 0)*(x.unit_cost or 0),
+                   x.reorder_level or 0, st])
+    buf = BytesIO(); wb.save(buf); buf.seek(0)
+    return send_file(buf, as_attachment=True,
+        download_name='semi_finished_' + datetime.now().strftime('%Y%m%d') + '.xlsx',
+        mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
