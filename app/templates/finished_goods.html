@@ -4,28 +4,28 @@
 <div style="padding:20px;">
   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px;">
     <div>
-      <h1 style="color:#f1f5f9;margin:0;">📦 Finished Goods Goods</h1>
+      <h1 style="color:#f1f5f9;margin:0;">📦 Finished Goods</h1>
       <p style="color:#94a3b8;margin:4px 0 0;font-size:.85rem;">{{ mats|length }} items · Value: {{ cur['symbol'] }}{{ "%.0f"|format(total_value) }}</p>
     </div>
-    
-  <!-- 💾 SAVE ICON + BADGE (header-এ Export-এর বাম পাশে) -->
-  <button id="save-icon-btn" onclick="openPendingWindow()" style="position:relative;padding:8px 14px;background:#10b981;color:#fff;border:none;border-radius:6px;cursor:pointer;font-size:1.1rem;margin-right:8px;" title="Pending Receipts">
-    💾 <span id="save-badge" style="position:absolute;top:-6px;right:-6px;background:#ef4444;color:#fff;border-radius:50%;min-width:20px;height:20px;font-size:.7rem;display:flex;align-items:center;justify-content:center;font-weight:700;">0</span>
-  </button>
-<a href="{{ url_for('finished_goods.export') }}" style="padding:8px 16px;background:#3b82f6;color:#fff;border-radius:6px;text-decoration:none;font-size:.85rem;">📊 Export Excel</a>
+    <div style="display:flex;align-items:center;gap:10px;">
+      <button id="save-icon-btn" onclick="openPendingWindow()" title="Pending Receipts" style="position:relative;width:46px;height:46px;background:#10b981;color:#fff;border:none;border-radius:10px;cursor:pointer;font-size:1.3rem;">
+        💾<span id="save-badge" style="position:absolute;top:-7px;right:-7px;background:#ef4444;color:#fff;border-radius:50%;min-width:20px;height:20px;font-size:.7rem;display:flex;align-items:center;justify-content:center;font-weight:700;">0</span>
+      </button>
+      <a href="{{ url_for('finished_goods.export') }}" style="padding:10px 16px;background:#3b82f6;color:#fff;border-radius:8px;text-decoration:none;font-size:.85rem;">📊 Export Excel</a>
+    </div>
   </div>
 
   <div style="display:flex;gap:12px;margin-bottom:16px;flex-wrap:wrap;">
-    <button id="tab-master" onclick="showPanel('master')" class="fg-tab active">📋 Master</button>
-    <button id="tab-receipt" onclick="showPanel('receipt')" class="fg-tab">📥 Receipt</button>
-    <button id="tab-issue" onclick="showPanel('issue')" class="fg-tab">📤 Issue</button>
+    <button id="tab-master" onclick="showPanel('master')" class="tab-finished_goods active">📋 Master</button>
+    <button id="tab-receipt" onclick="showPanel('receipt')" class="tab-finished_goods">📥 Receipt</button>
+    <button id="tab-issue" onclick="showPanel('issue')" class="tab-finished_goods">📤 Issue</button>
   </div>
   <style>
-    .fg-tab{flex:1;min-width:140px;padding:12px;background:#1e293b;color:#94a3b8;border:2px solid #334155;border-radius:10px;cursor:pointer;font-weight:600;}
-    .fg-tab.active{background:#8b5cf6;color:#fff;border-color:#8b5cf6;}
+    .tab-finished_goods{flex:1;min-width:140px;padding:12px;background:#1e293b;color:#94a3b8;border:2px solid #334155;border-radius:10px;cursor:pointer;font-weight:600;}
+    .tab-finished_goods.active{background:#0ea5e9;color:#fff;border-color:#0ea5e9;}
   </style>
 
-  <div id="panel-master" class="fg-panel" style="background:#1e293b;border-radius:10px;padding:16px;">
+  <div id="panel-master" class="panel-finished_goods" style="background:#1e293b;border-radius:10px;padding:16px;">
     <form method="post" action="{{ url_for('finished_goods.add_material') }}" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
       <input name="name" placeholder="Name" required style="flex:2;min-width:140px;padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;">
       <input name="sku" placeholder="SKU" required style="flex:1;min-width:90px;padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;">
@@ -33,7 +33,7 @@
       <select name="warehouse_id" style="padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;"><option value="">Warehouse</option>{% for w in warehouses %}<option value="{{w.id}}">{{w.name}}</option>{% endfor %}</select>
       <input name="reorder_level" placeholder="Reorder" type="number" step="0.01" style="width:100px;padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;">
       <input name="unit_cost" placeholder="Cost" type="number" step="0.01" style="width:100px;padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;">
-      <button type="submit" style="padding:8px 16px;background:#8b5cf6;color:#fff;border:none;border-radius:6px;cursor:pointer;">Add</button>
+      <button type="submit" style="padding:8px 16px;background:#0ea5e9;color:#fff;border:none;border-radius:6px;cursor:pointer;">Add</button>
     </form>
     <table style="width:100%;border-collapse:collapse;font-size:.85rem;">
       <tr style="color:#94a3b8;border-bottom:1px solid #334155;">
@@ -55,9 +55,9 @@
     </table>
   </div>
 
-  <div id="panel-receipt" class="fg-panel" style="display:none;background:#1e293b;border-radius:10px;padding:16px;">
+  <div id="panel-receipt" class="panel-finished_goods" style="display:none;background:#1e293b;border-radius:10px;padding:16px;">
     <h2 style="color:#f1f5f9;margin:0 0 12px;">📥 Receipt (Production Output)</h2>
-    <form method="post" action="{{ url_for('finished_goods.receipt') }}" style="display:flex;flex-direction:column;gap:10px;">
+    <form id="receipt-form" style="display:flex;flex-direction:column;gap:10px;">
       <select name="material_id" required style="padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;">
         <option value="">-- Select Item --</option>{% for x in mats %}<option value="{{x.id}}">{{x.sku}} - {{x.name}}</option>{% endfor %}
       </select>
@@ -70,7 +70,7 @@
         <input name="mfg_date" type="date" style="padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;">
         <input name="exp_date" type="date" style="padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;">
       </div>
-            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
         <div><label style="color:#94a3b8;font-size:.75rem;">RECEIVED DATE</label>
           <input name="received_date" type="date" style="width:100%;padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;"></div>
         <div><label style="color:#94a3b8;font-size:.75rem;">UNIT</label>
@@ -82,11 +82,11 @@
             <option value="">Select</option><option>Shamim</option><option>Khawar</option><option>Moniruzzaman</option>
           </select></div>
       </div>
-<button type="button" onclick="addToPending(this.form)" style="padding:10px;background:#10b981;color:#fff;border:none;border-radius:6px;cursor:pointer;font-weight:600;">+ Add to Pending</button>
+      <button type="button" onclick="addToPending()" style="padding:10px;background:#10b981;color:#fff;border:none;border-radius:6px;cursor:pointer;font-weight:600;">💾 Add to Pending</button>
     </form>
   </div>
 
-  <div id="panel-issue" class="fg-panel" style="display:none;background:#1e293b;border-radius:10px;padding:16px;">
+  <div id="panel-issue" class="panel-finished_goods" style="display:none;background:#1e293b;border-radius:10px;padding:16px;">
     <h2 style="color:#f1f5f9;margin:0 0 12px;">📤 Issue (To Next Stage)</h2>
     <form method="post" action="{{ url_for('finished_goods.issue') }}" style="display:flex;flex-direction:column;gap:10px;">
       <select name="material_id" required style="padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;">
@@ -95,147 +95,42 @@
       <input name="qty" type="number" step="0.01" placeholder="Quantity" required style="padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;">
       <button type="submit" style="padding:10px;background:#f59e0b;color:#fff;border:none;border-radius:6px;cursor:pointer;font-weight:600;">- Issue</button>
     </form>
-  
-  <!-- PENDING RECEIPTS PANEL -->
-  <div id="panel-pending" class="sf-panel" style="display:none;background:#1e293b;border-radius:10px;padding:16px;margin-top:16px;">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-      <h2 style="color:#f1f5f9;margin:0;">📋 Pending Receipts (<span id="pending-count">0</span>)</h2>
-      <div style="display:flex;gap:8px;">
-        <button onclick="clearPending()" style="padding:6px 12px;background:#64748b;color:#fff;border:none;border-radius:6px;cursor:pointer;font-size:.8rem;">🗑️ Clear All</button>
-        <button onclick="confirmAllPending()" style="padding:6px 14px;background:#10b981;color:#fff;border:none;border-radius:6px;cursor:pointer;font-size:.8rem;font-weight:600;">✅ Confirm & Save to DB</button>
-      </div>
-    </div>
-    <div style="overflow-x:auto;">
-      <table id="pending-table" style="width:100%;border-collapse:collapse;font-size:.8rem;">
-        <tr style="color:#94a3b8;border-bottom:1px solid #334155;">
-          <th style="padding:6px;text-align:left;">Item</th><th style="padding:6px;text-align:right;">Qty</th>
-          <th style="padding:6px;">Batch</th><th style="padding:6px;">MFG</th><th style="padding:6px;">EXP</th>
-          <th style="padding:6px;">Received</th><th style="padding:6px;">Unit</th><th style="padding:6px;">By</th><th style="padding:6px;">Action</th>
-        </tr>
-        <tbody id="pending-tbody"></tbody>
-      </table>
-    </div>
   </div>
 </div>
-</div>
 <script>
-function showPanel(n){
-  document.querySelectorAll('.fg-panel').forEach(p=>p.style.display='none');
-  document.querySelectorAll('.fg-tab').forEach(t=>t.classList.remove('active'));
-  document.getElementById('panel-'+n).style.display='block';
-  document.getElementById('tab-'+n).classList.add('active');
+var KEY = 'fg_pending';
+var API = '/finished_goods/batch-save';
+localStorage.setItem('pending_key', KEY);
+function getP(){ return JSON.parse(localStorage.getItem(KEY) || '[]'); }
+function setP(a){ localStorage.setItem(KEY, JSON.stringify(a)); updBadge(); }
+function updBadge(){
+  var n = getP().length;
+  var b = document.getElementById('save-badge');
+  if(b){ b.textContent = n; b.style.display = n ? 'flex' : 'none'; }
 }
-
-<script>
-const STORAGE_KEY = '""" + ('semi_pending' if 'semi' in tpl else 'fg_pending') + """';
-function getPending(){ return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); }
-function setPending(arr){ localStorage.setItem(STORAGE_KEY, JSON.stringify(arr)); updateBadge(); renderPending(); }
-function updateBadge(){
-  const n = getPending().length;
-  const b = document.getElementById('save-badge');
-  if(b) b.textContent = n;
-  const pc = document.getElementById('pending-count');
-  if(pc) pc.textContent = n;
-}
-function addToPending(form){
-  const sel = form.material_id;
+function addToPending(){
+  var f = document.getElementById('receipt-form');
+  var sel = f.material_id;
   if(!sel.value){ alert('Select an item'); return; }
-  const data = {
+  if(!f.qty.value || parseFloat(f.qty.value)<=0){ alert('Enter quantity'); return; }
+  if(!f.received_by.value){ alert('Select Received By'); return; }
+  var data = {
     material_id: sel.value,
     item_name: sel.options[sel.selectedIndex].text,
-    qty: form.qty.value,
-    unit_cost: form.unit_cost.value,
-    batch_no: form.batch_no.value,
-    mfg_date: form.mfg_date.value,
-    exp_date: form.exp_date.value,
-    received_date: form.received_date.value,
-    unit_symbol: form.unit_symbol.value,
-    received_by: form.received_by.value
+    qty: f.qty.value, unit_cost: f.unit_cost.value, batch_no: f.batch_no.value,
+    mfg_date: f.mfg_date.value, exp_date: f.exp_date.value,
+    received_date: f.received_date.value, unit_symbol: f.unit_symbol.value,
+    received_by: f.received_by.value
   };
-  if(!data.qty || parseFloat(data.qty)<=0){ alert('Enter quantity'); return; }
-  const pending = getPending();
-  pending.push(data);
-  setPending(pending);
-  // Reset form
-  form.reset();
-  alert('✅ Added to pending! Total: ' + pending.length);
-}
-function renderPending(){
-  const tbody = document.getElementById('pending-tbody');
-  if(!tbody) return;
-  const pending = getPending();
-  tbody.innerHTML = pending.map((p,i) => `
-    <tr style="border-bottom:1px solid #334155;">
-      <td style="padding:6px;color:#f1f5f9;">${p.item_name}</td>
-      <td style="padding:6px;color:#10b981;text-align:right;">${p.qty}</td>
-      <td style="padding:6px;color:#94a3b8;">${p.batch_no||'-'}</td>
-      <td style="padding:6px;color:#94a3b8;">${p.mfg_date||'-'}</td>
-      <td style="padding:6px;color:#94a3b8;">${p.exp_date||'-'}</td>
-      <td style="padding:6px;color:#94a3b8;">${p.received_date||'-'}</td>
-      <td style="padding:6px;"><span style="background:#3b82f6;color:#fff;padding:2px 6px;border-radius:8px;font-size:.7rem;">${p.unit_symbol||'-'}</span></td>
-      <td style="padding:6px;color:#6366f1;">${p.received_by||'-'}</td>
-      <td style="padding:6px;"><button onclick="removePending(${i})" style="background:#ef4444;color:#fff;border:none;padding:2px 8px;border-radius:4px;cursor:pointer;font-size:.7rem;">✕</button></td>
-    </tr>
-  `).join('');
-}
-function removePending(i){
-  const p = getPending(); p.splice(i,1); setPending(p);
-}
-function clearPending(){
-  if(confirm('Clear all pending receipts?')){ setPending([]); }
-}
-async function confirmAllPending(){
-  const pending = getPending();
-  if(pending.length===0){ alert('No pending receipts'); return; }
-  if(!confirm('Save ' + pending.length + ' receipts to DB?')) return;
-  try{
-    const resp = await fetch('/""" + ('semi-finished' if 'semi' in tpl else 'finished-goods') + """/batch-save', {
-      method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(pending)
-    });
-    const r = await resp.json();
-    alert('✅ Saved ' + r.saved + ' receipts!');
-    setPending([]);
-    location.reload();
-  }catch(e){ alert('Error: '+e); }
+  var p = getP(); p.push(data); setP(p);
+  f.reset();
+  alert('Added to pending! Total: ' + p.length + ' — click 💾 icon to review & save');
 }
 function openPendingWindow(){
-  const pending = getPending();
-  if(pending.length===0){ alert('No pending receipts. Use "+ Add to Pending" first.'); return; }
-  const w = window.open('', '_blank', 'width=900,height=700,scrollbars=yes');
-  w.document.write(`<!DOCTYPE html><html><head><title>Pending Receipts</title>
-    <style>body{font-family:system-ui;background:#0f172a;color:#f1f5f9;padding:20px;}
-    table{width:100%;border-collapse:collapse;font-size:.85rem;}
-    th{color:#94a3b8;border-bottom:1px solid #334155;padding:8px;text-align:left;}
-    td{padding:8px;border-bottom:1px solid #1e293b;}
-    .btn{padding:10px 20px;background:#10b981;color:#fff;border:none;border-radius:6px;cursor:pointer;font-weight:600;margin:10px 5px;}
-    .btn-del{background:#ef4444;} .btn-clear{background:#64748b;}</style></head><body>
-    <h1>📋 Pending Receipts (${pending.length})</h1>
-    <table><tr><th>#</th><th>Item</th><th>Qty</th><th>Batch</th><th>MFG</th><th>EXP</th><th>Received</th><th>Unit</th><th>By</th></tr>
-    ${pending.map((p,i)=>`<tr><td>${i+1}</td><td>${p.item_name}</td><td>${p.qty}</td><td>${p.batch_no||'-'}</td><td>${p.mfg_date||'-'}</td><td>${p.exp_date||'-'}</td><td>${p.received_date||'-'}</td><td>${p.unit_symbol||'-'}</td><td>${p.received_by||'-'}</td></tr>`).join('')}
-    </table>
-    <button class="btn" onclick="confirmAll()">✅ Confirm & Save to DB</button>
-    <button class="btn btn-clear" onclick="clearAll()">🗑️ Clear All</button>
-    <script>
-    async function confirmAll(){
-      if(!confirm('Save '+${pending.length}+' receipts to DB?')) return;
-      try{
-        const resp = await fetch('/""" + ('semi-finished' if 'semi' in tpl else 'finished-goods') + """/batch-save', {
-          method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(${JSON.stringify(pending)})
-        });
-        const r = await resp.json();
-        alert('✅ Saved '+r.saved+' receipts!');
-        localStorage.removeItem('""" + ('semi_pending' if 'semi' in tpl else 'fg_pending') + """');
-        window.close();
-        window.opener.location.reload();
-      }catch(e){ alert('Error: '+e); }
-    }
-    function clearAll(){
-      if(confirm('Clear all?')){ localStorage.removeItem('""" + ('semi_pending' if 'semi' in tpl else 'fg_pending') + """'); window.close(); window.opener.location.reload(); }
-    }
-    </script></body></html>`);
+  var p = getP();
+  if(p.length===0){ alert('No pending receipts. Use "Add to Pending" first.'); return; }
+  window.open('/finished_goods/pending-view', '_blank', 'width=950,height=720');
 }
-// Init
-updateBadge(); renderPending();
+updBadge();
 </script>
-
 {% endblock %}

@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Pending Receipts</title>
+<style>
+  body{font-family:system-ui;background:#0f172a;color:#f1f5f9;padding:24px;}
+  h1{font-size:1.4rem;margin:0 0 4px;}
+  .sub{color:#94a3b8;font-size:.85rem;margin-bottom:16px;}
+  table{width:100%;border-collapse:collapse;font-size:.85rem;background:#1e293b;border-radius:10px;overflow:hidden;}
+  th{color:#94a3b8;border-bottom:1px solid #334155;padding:10px;text-align:left;}
+  td{padding:10px;border-bottom:1px solid #334155;}
+  .qty{color:#10b981;font-weight:700;text-align:right;}
+  .badge{background:#3b82f6;color:#fff;padding:2px 8px;border-radius:10px;font-size:.7rem;}
+  .btn{padding:10px 20px;border:none;border-radius:6px;cursor:pointer;font-weight:600;margin:14px 6px 0 0;font-size:.9rem;}
+  .btn-save{background:#10b981;color:#fff;}
+  .btn-clear{background:#64748b;color:#fff;}
+  .empty{color:#64748b;text-align:center;padding:40px;}
+</style>
+</head>
+<body>
+  <h1>📋 Pending Receipts</h1>
+  <div class="sub" id="sub">Loading...</div>
+  <div id="wrap"></div>
+  <div id="actions" style="display:none;">
+    <button class="btn btn-save" onclick="confirmAll()">✅ Confirm & Save to DB</button>
+    <button class="btn btn-clear" onclick="clearAll()">🗑️ Clear All</button>
+  </div>
+<script>
+const KEY = localStorage.getItem('pending_key') || 'semi_pending';
+const API = "{{ api_url }}";
+function load(){
+  const p = JSON.parse(localStorage.getItem(KEY) || '[]');
+  document.getElementById('sub').textContent = p.length + ' items waiting to be saved';
+  const wrap = document.getElementById('wrap');
+  const act = document.getElementById('actions');
+  if(p.length === 0){
+    wrap.innerHTML = '<div class="empty">No pending receipts. Go back and click "+ Add to Pending".</div>';
+    act.style.display = 'none';
+    return;
+  }
+  act.style.display = 'block';
+  let rows = p.map((x,i)=>'<tr><td>'+(i+1)+'</td><td>'+x.item_name+'</td><td class="qty">'+x.qty+'</td><td>'+(x.batch_no||'-')+'</td><td>'+(x.mfg_date||'-')+'</td><td>'+(x.exp_date||'-')+'</td><td>'+(x.received_date||'-')+'</td><td><span class="badge">'+(x.unit_symbol||'-')+'</span></td><td style="color:#6366f1;">'+(x.received_by||'-')+'</td></tr>').join('');
+  wrap.innerHTML = '<table><tr><th>#</th><th>Item</th><th>Qty</th><th>Batch</th><th>MFG</th><th>EXP</th><th>Received</th><th>Unit</th><th>By</th></tr>'+rows+'</table>';
+}
+async function confirmAll(){
+  const p = JSON.parse(localStorage.getItem(KEY) || '[]');
+  if(!confirm('Save '+p.length+' receipts to database?')) return;
+  try{
+    const resp = await fetch(API, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(p)});
+    const r = await resp.json();
+    alert('✅ Saved '+r.saved+' receipts!');
+    localStorage.removeItem(KEY);
+    if(window.opener) window.opener.location.reload();
+    window.close();
+  }catch(e){ alert('Error: '+e); }
+}
+function clearAll(){
+  if(!confirm('Clear all pending receipts?')) return;
+  localStorage.removeItem(KEY);
+  if(window.opener) window.opener.location.reload();
+  window.close();
+}
+load();
+</script>
+</body>
+</html>
