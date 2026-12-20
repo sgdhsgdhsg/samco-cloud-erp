@@ -1,5 +1,5 @@
 from flask import Blueprint, render_template, request, redirect, url_for, flash, session, make_response
-from app.models import db, Unit, Category, Company, Warehouse, RawMaterial
+from app.models import db, FinishedGoods, SemiFinished, Unit, Category, Company, Warehouse, RawMaterial
 from sqlalchemy import text
 
 bp = Blueprint('settings', __name__, url_prefix='/settings')
@@ -254,3 +254,66 @@ def rm_import():
     db.session.commit()
     flash(f'Imported {added} materials ({skipped} skipped)', 'ok')
     return redirect(url_for('settings.rm_directory'))
+
+
+@bp.post('/add_fg')
+def add_fg():
+    code = request.form.get('fg_code','').strip()
+    name = request.form.get('product_name','').strip()
+    cost = float(request.form.get('unit_cost') or 0)
+    if not code or not name:
+        flash('FG CODE and PRODUCT NAME required','error')
+        return redirect(url_for('settings.index'))
+    if FinishedGoods.query.filter_by(sku=code).first():
+        flash('FG CODE ' + code + ' exists','error')
+        return redirect(url_for('settings.index'))
+    fg = FinishedGoods(sku=code, name=name, unit_cost=cost)
+    db.session.add(fg); db.session.commit()
+    flash('Finished Product "' + name + '" (' + code + ') added','ok')
+    return redirect(url_for('settings.index'))
+
+@bp.route('/fg-directory')
+def fg_directory():
+    items = FinishedGoods.query.order_by(FinishedGoods.name).all()
+    rows = ''
+    for i in items:
+        rows += '<tr><td style="padding:8px;border-bottom:1px solid #ddd;">' + str(i.sku) + '</td>'
+        rows += '<td style="padding:8px;border-bottom:1px solid #ddd;">' + str(i.name) + '</td>'
+        rows += '<td style="padding:8px;border-bottom:1px solid #ddd;text-align:right;">' + str(i.unit_cost or 0) + '</td></tr>'
+    html = '<!DOCTYPE html><html><head><title>Finished Products Directory</title>'
+    html += '<style>body{font-family:system-ui;padding:20px;} table{width:100%;border-collapse:collapse;} th{background:#0f172a;color:#fff;padding:10px;text-align:left;} td{padding:10px;} h2{color:#0f172a;}</style>'
+    html += '</head><body><h2>📦 Finished Products Directory (' + str(len(items)) + ' items)</h2>'
+    html += '<table><tr><th>FG CODE</th><th>PRODUCT NAME</th><th style="text-align:right;">UNIT COST</th></tr>' + rows + '</table>'
+    html += '<button onclick="window.print()" style="margin-top:20px;padding:10px 20px;background:#10b981;color:#fff;border:none;border-radius:6px;cursor:pointer;">🖨️ Print / Save as PDF</button>'
+    html += '</body></html>'
+    return html
+
+@bp.post('/add_sfg')
+def add_sfg():
+    code = request.form.get('sfg_code','').strip()
+    name = request.form.get('product_name','').strip()
+    if not code or not name:
+        flash('SFG CODE and PRODUCT NAME required','error')
+        return redirect(url_for('settings.index'))
+    if SemiFinished.query.filter_by(sku=code).first():
+        flash('SFG CODE ' + code + ' exists','error')
+        return redirect(url_for('settings.index'))
+    sfg = SemiFinished(sku=code, name=name)
+    db.session.add(sfg); db.session.commit()
+    flash('Semi-Finished "' + name + '" (' + code + ') added','ok')
+    return redirect(url_for('settings.index'))
+
+@bp.route('/sfg-directory')
+def sfg_directory():
+    items = SemiFinished.query.order_by(SemiFinished.name).all()
+    rows = ''
+    for i in items:
+        rows += '<tr><td style="padding:8px;border-bottom:1px solid #ddd;">' + str(i.sku) + '</td>'
+        rows += '<td style="padding:8px;border-bottom:1px solid #ddd;">' + str(i.name) + '</td></tr>'
+    html = '<!DOCTYPE html><html><head><title>Semi-Finished Directory</title>'
+    html += '<style>body{font-family:system-ui;padding:20px;} table{width:100%;border-collapse:collapse;} th{background:#0f172a;color:#fff;padding:10px;text-align:left;} td{padding:10px;} h2{color:#0f172a;}</style>'
+    html += '</head><body><h2>🔧 Semi-Finished Directory (' + str(len(items)) + ' items)</h2>'
+    html += '<table><tr><th>SFG CODE</th><th>PRODUCT NAME</th></tr>' + rows + '</table>'
+    html += '<button onclick="window.print()" style="margin-top:20px;padding:10px 20px;background:#10b981;color:#fff;border:none;border-radius:6px;cursor:pointer;">🖨️ Print / Save as PDF</button>'
+    html += '</body></html>'
+    return html

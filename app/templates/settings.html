@@ -120,6 +120,27 @@
     </form>
     <button onclick="window.open('/settings/rm-directory', '_blank')" style="padding:8px 16px;background:#3b82f6;color:white;border:none;border-radius:6px;cursor:pointer;">📂 Save Directory</button>
   </div>
+  <div style="background:#1e293b;border-radius:10px;padding:16px;margin-top:16px;">
+    <h2 style="color:#f1f5f9;margin:0 0 12px;">📦 Finished Product Master</h2>
+    <form method="post" action="{{ url_for('settings.add_fg') }}" style="display:flex;gap:10px;margin-bottom:12px;">
+      <input name="fg_code" placeholder="FG Code (e.g., FG-001)" required style="flex:1;padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;">
+      <input name="product_name" placeholder="Product Name" required style="flex:2;padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;">
+      <input name="unit_cost" placeholder="Unit Cost" type="number" step="0.01" style="width:120px;padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;">
+      <button type="submit" style="padding:8px 16px;background:#10b981;color:white;border:none;border-radius:6px;cursor:pointer;">Submit</button>
+    </form>
+    <button onclick="window.open('/settings/fg-directory', '_blank')" style="padding:8px 16px;background:#3b82f6;color:white;border:none;border-radius:6px;cursor:pointer;">📂 Save Directory</button>
+  </div>
+
+  <div style="background:#1e293b;border-radius:10px;padding:16px;margin-top:16px;">
+    <h2 style="color:#f1f5f9;margin:0 0 12px;">🔧 Semi-Finished Master</h2>
+    <form method="post" action="{{ url_for('settings.add_sfg') }}" style="display:flex;gap:10px;margin-bottom:12px;">
+      <input name="sfg_code" placeholder="SFG Code (e.g., SFG-001)" required style="flex:1;padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;">
+      <input name="product_name" placeholder="Product Name" required style="flex:2;padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;">
+      <button type="submit" style="padding:8px 16px;background:#10b981;color:white;border:none;border-radius:6px;cursor:pointer;">Submit</button>
+    </form>
+    <button onclick="window.open('/settings/sfg-directory', '_blank')" style="padding:8px 16px;background:#3b82f6;color:white;border:none;border-radius:6px;cursor:pointer;">📂 Save Directory</button>
+  </div>
+
 
 </div>
 {% endblock %}
