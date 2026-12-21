@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block crumb %}QC Inspector{% endblock %}
+{% block content %}
+<div style="padding:20px;">
+  <h1 style="color:#f1f5f9;margin:0 0 16px;">🔍 QC Inspector</h1>
+
+  <div style="display:flex;gap:12px;margin-bottom:16px;">
+    <button onclick="showTab('pending')" class="qc-tab active">⏳ Pending ({{ pending|length }})</button>
+    <button onclick="showTab('all')" class="qc-tab">📋 All Inspections</button>
+    <button onclick="showTab('create')" class="qc-tab">➕ New Inspection</button>
+  </div>
+  <style>
+    .qc-tab{flex:1;padding:12px;background:#1e293b;color:#94a3b8;border:2px solid #334155;border-radius:10px;cursor:pointer;font-weight:600;}
+    .qc-tab.active{background:#f59e0b;color:#fff;border-color:#f59e0b;}
+  </style>
+
+  <div id="tab-pending" class="qc-panel" style="background:#1e293b;border-radius:10px;padding:16px;">
+    <h2 style="color:#f1f5f9;margin:0 0 12px;">⏳ Pending Inspections</h2>
+    {% for q in pending %}
+    <div style="background:#0f172a;border:1px solid #334155;border-radius:8px;padding:12px;margin-bottom:10px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div>
+          <strong style="color:#f1f5f9;">{{ q.item_name }}</strong>
+          <span style="background:#334155;color:#f1f5f9;padding:2px 8px;border-radius:8px;font-size:.7rem;margin-left:8px;">{{ q.item_type }}</span>
+          <span style="color:#94a3b8;margin-left:8px;">Batch: {{ q.batch_no or '-' }}</span>
+          <span style="color:#94a3b8;margin-left:8px;">Qty: {{ q.qty }}</span>
+        </div>
+        <form method="post" action="{{ url_for('inventory_engine.qc_inspect') }}" style="display:flex;gap:6px;">
+          <input type="hidden" name="inspection_id" value="{{ q.id }}">
+          <input name="notes" placeholder="Notes" style="padding:6px;background:#1e293b;border:1px solid #334155;border-radius:4px;color:#f1f5f9;width:150px;">
+          <button type="submit" name="status" value="Pass" style="padding:6px 12px;background:#10b981;color:#fff;border:none;border-radius:4px;cursor:pointer;">✓ Pass</button>
+          <button type="submit" name="status" value="Fail" style="padding:6px 12px;background:#ef4444;color:#fff;border:none;border-radius:4px;cursor:pointer;">✗ Fail</button>
+        </form>
+      </div>
+    </div>
+    {% else %}<p style="color:#64748b;text-align:center;padding:20px;">No pending inspections.</p>{% endfor %}
+  </div>
+
+  <div id="tab-all" class="qc-panel" style="display:none;background:#1e293b;border-radius:10px;padding:16px;">
+    <h2 style="color:#f1f5f9;margin:0 0 12px;">📋 All Inspections ({{ inspections|length }})</h2>
+    <table style="width:100%;border-collapse:collapse;font-size:.85rem;">
+      <tr style="color:#94a3b8;border-bottom:1px solid #334155;">
+        <th style="padding:8px;text-align:left;">Item</th><th style="padding:8px;">Type</th><th style="padding:8px;">Batch</th>
+        <th style="padding:8px;">Qty</th><th style="padding:8px;">Status</th><th style="padding:8px;">Inspector</th><th style="padding:8px;">Date</th><th style="padding:8px;">Notes</th>
+      </tr>
+      {% for q in inspections %}
+      <tr style="border-bottom:1px solid #334155;">
+        <td style="padding:8px;color:#f1f5f9;">{{ q.item_name }}</td>
+        <td style="padding:8px;"><span style="background:#334155;color:#f1f5f9;padding:2px 8px;border-radius:8px;font-size:.7rem;">{{ q.item_type }}</span></td>
+        <td style="padding:8px;color:#94a3b8;">{{ q.batch_no or '-' }}</td>
+        <td style="padding:8px;color:#f1f5f9;">{{ q.qty }}</td>
+        <td style="padding:8px;">{% if q.status=='Pass' %}<span style="background:#10b981;color:#fff;padding:2px 8px;border-radius:8px;font-size:.7rem;">Pass</span>{% elif q.status=='Fail' %}<span style="background:#ef4444;color:#fff;padding:2px 8px;border-radius:8px;font-size:.7rem;">Fail</span>{% else %}<span style="background:#f59e0b;color:#fff;padding:2px 8px;border-radius:8px;font-size:.7rem;">Pending</span>{% endif %}</td>
+        <td style="padding:8px;color:#94a3b8;">{{ q.inspector or '-' }}</td>
+        <td style="padding:8px;color:#94a3b8;">{{ q.checked_at.strftime('%d/%m/%y %H:%M') if q.checked_at else '-' }}</td>
+        <td style="padding:8px;color:#94a3b8;">{{ q.notes or '-' }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+  </div>
+
+  <div id="tab-create" class="qc-panel" style="display:none;background:#1e293b;border-radius:10px;padding:16px;">
+    <h2 style="color:#f1f5f9;margin:0 0 12px;">➕ New QC Inspection</h2>
+    <form method="post" action="{{ url_for('inventory_engine.qc_create') }}" style="display:flex;flex-direction:column;gap:10px;">
+      <div style="display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px;">
+        <div><label style="color:#94a3b8;font-size:.75rem;">ITEM</label>
+          <select name="item_sel" required style="width:100%;padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;">
+            <option value="">-- Select --</option>
+            <optgroup label="Raw">{% for x in raw_list %}<option value="RAW:{{x.id}}">{{x.sku}} - {{x.name}}</option>{% endfor %}</optgroup>
+            <optgroup label="Semi">{% for x in semi_list %}<option value="SEMI:{{x.id}}">{{x.sku}} - {{x.name}}</option>{% endfor %}</optgroup>
+            <optgroup label="FG">{% for x in fg_list %}<option value="FG:{{x.id}}">{{x.sku}} - {{x.name}}</option>{% endfor %}</optgroup>
+          </select></div>
+        <div><label style="color:#94a3b8;font-size:.75rem;">BATCH</label>
+          <input name="batch_no" placeholder="Batch No" style="width:100%;padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;"></div>
+        <div><label style="color:#94a3b8;font-size:.75rem;">QTY</label>
+          <input name="qty" type="number" step="0.01" required placeholder="Qty" style="width:100%;padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;"></div>
+      </div>
+      <button type="submit" style="padding:12px;background:#f59e0b;color:#fff;border:none;border-radius:6px;cursor:pointer;font-weight:600;">🔍 Create Inspection</button>
+    </form>
+  </div>
+</div>
+<script>
+function showTab(n){
+  document.querySelectorAll('.qc-panel').forEach(p=>p.style.display='none');
+  document.querySelectorAll('.qc-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+n).style.display='block';
+  document.querySelector('[onclick="showTab(\''+n+'\')"]').classList.add('active');
+}
+</script>
+{% endblock %}

@@ -153,3 +153,194 @@ def trace():
         steps.append('6 TEMPLATE FAIL: ' + str(e))
         steps.append(traceback.format_exc()[-1000:])
     return {'steps': steps}
+
+
+# ===== BOM + PRODUCTION =====
+@bp.route('/bom')
+def bom_list():
+    ensure_all()
+    boms = BOM.query.filter_by(is_active=True).order_by(BOM.created_at.desc()).all()
+    return render_template('inventory_bom.html', nav='inventory_engine',
+        boms=boms,
+        semi_list=SemiFinished.query.order_by(SemiFinished.name).all(),
+        fg_list=FinishedGoods.query.order_by(FinishedGoods.name).all(),
+        raw_list=RawMaterial.query.order_by(RawMaterial.name).all(),
+        user=session.get('username'))
+
+@bp.post('/bom/create')
+def bom_create():
+    ensure_all()
+    prod_type = request.form.get('product_type')
+    prod_id = request.form.get('product_id')
+    if not prod_type or not prod_id:
+        flash('Select product','error'); return redirect(url_for('inventory_engine.bom_list'))
+    prod = get_item(prod_type, int(prod_id))
+    if not prod:
+        flash('Product not found','error'); return redirect(url_for('inventory_engine.bom_list'))
+    b = BOM(product_type=prod_type, product_id=prod.id, product_name=prod.name,
+            version=request.form.get('version','v1'))
+    db.session.add(b); db.session.flush()
+    # add components
+    comp_names = request.form.getlist('comp_name')
+    comp_qtys = request.form.getlist('comp_qty')
+    comp_types = request.form.getlist('comp_type')
+    comp_ids = request.form.getlist('comp_id')
+    for i in range(len(comp_names)):
+        if comp_names[i] and comp_qtys[i]:
+            ci = BOMItem(bom_id=b.id, component_type=comp_types[i],
+                        component_id=int(comp_ids[i]) if comp_ids[i] else None,
+                        component_name=comp_names[i],
+                        qty=float(comp_qtys[i]),
+                        unit_symbol=request.form.get('unit_sym','KG'))
+            db.session.add(ci)
+    db.session.commit()
+    flash('BOM created for ' + prod.name,'ok')
+    return redirect(url_for('inventory_engine.bom_list'))
+
+@bp.post('/produce')
+def produce():
+    """Execute production: consume components, add finished product"""
+    ensure_all()
+    bom_id = request.form.get('bom_id')
+    qty = float(request.form.get('produce_qty') or 0)
+    if not bom_id or qty <= 0:
+        flash('Select BOM and enter qty','error'); return redirect(url_for('inventory_engine.bom_list'))
+    bom = BOM.query.get(int(bom_id))
+    if not bom:
+        flash('BOM not found','error'); return redirect(url_for('inventory_engine.bom_list'))
+    # consume components
+    for item in bom.items:
+        comp = get_item(item.component_type, item.component_id)
+        if not comp:
+            flash('Component ' + item.component_name + ' not found','error')
+            return redirect(url_for('inventory_engine.bom_list'))
+        needed = item.qty * qty
+        if (comp.current_qty or 0) < needed:
+            flash('Insufficient ' + item.component_name + '! Need ' + str(needed) + ', have ' + str(comp.current_qty),'error')
+            return redirect(url_for('inventory_engine.bom_list'))
+        comp.current_qty = (comp.current_qty or 0) - needed
+        # log movement
+        mv = StockMovement(item_type=item.component_type, item_id=comp.id,
+                          item_name=comp.name, movement_type='ISSUE', qty=needed,
+                          unit_symbol=item.unit_symbol, ref_no='PROD-' + bom.product_name,
+                          reason='Production consume', unit_cost=comp.unit_cost or 0,
+                          value=needed*(comp.unit_cost or 0),
+                          moved_by=session.get('username',''), moved_at=datetime.utcnow())
+        db.session.add(mv)
+    # add finished product
+    prod = get_item(bom.product_type, bom.product_id)
+    if prod:
+        prod.current_qty = (prod.current_qty or 0) + qty
+        mv2 = StockMovement(item_type=bom.product_type, item_id=prod.id,
+                           item_name=prod.name, movement_type='RECEIPT', qty=qty,
+                           unit_symbol='PCS', ref_no='PROD-' + bom.product_name,
+                           reason='Production output', unit_cost=prod.unit_cost or 0,
+                           value=qty*(prod.unit_cost or 0),
+                           moved_by=session.get('username',''), moved_at=datetime.utcnow())
+        db.session.add(mv2)
+    db.session.commit()
+    flash('Produced ' + str(qty) + ' ' + bom.product_name,'ok')
+    return redirect(url_for('inventory_engine.bom_list'))
+
+# ===== QC =====
+@bp.route('/qc')
+def qc_list():
+    ensure_all()
+    inspections = QCInspection.query.order_by(QCInspection.checked_at.desc()).all()
+    pending = [q for q in inspections if q.status == 'Pending']
+    return render_template('inventory_qc.html', nav='inventory_engine',
+        inspections=inspections, pending=pending,
+        raw_list=RawMaterial.query.all(),
+        semi_list=SemiFinished.query.all(),
+        fg_list=FinishedGoods.query.all(),
+        user=session.get('username'))
+
+@bp.post('/qc/inspect')
+def qc_inspect():
+    ensure_all()
+    insp_id = request.form.get('inspection_id')
+    status = request.form.get('status')  # Pass/Fail
+    if not insp_id or status not in ('Pass','Fail'):
+        flash('Invalid','error'); return redirect(url_for('inventory_engine.qc_list'))
+    q = QCInspection.query.get(int(insp_id))
+    if not q:
+        flash('Not found','error'); return redirect(url_for('inventory_engine.qc_list'))
+    q.status = status
+    q.inspector = session.get('username','')
+    q.notes = request.form.get('notes','')
+    q.checked_at = datetime.utcnow()
+    if status == 'Pass':
+        item = get_item(q.item_type, q.item_id)
+        if item:
+            mv = StockMovement(item_type=q.item_type, item_id=item.id,
+                              item_name=item.name, movement_type='RECEIPT', qty=q.qty,
+                              unit_symbol='PCS', batch_no=q.batch_no,
+                              ref_no='QC-PASS', reason='QC released',
+                              moved_by=session.get('username',''), moved_at=datetime.utcnow())
+            db.session.add(mv)
+    db.session.commit()
+    flash('QC ' + status + ' for ' + q.item_name,'ok')
+    return redirect(url_for('inventory_engine.qc_list'))
+
+@bp.post('/qc/create')
+def qc_create():
+    ensure_all()
+    sel = request.form.get('item_sel','')
+    if ':' not in sel:
+        flash('Select item','error'); return redirect(url_for('inventory_engine.qc_list'))
+    itype, iid = sel.split(':',1)
+    item = get_item(itype, int(iid))
+    if not item:
+        flash('Not found','error'); return redirect(url_for('inventory_engine.qc_list'))
+    q = QCInspection(item_type=itype, item_id=item.id, item_name=item.name,
+                    batch_no=request.form.get('batch_no',''),
+                    qty=float(request.form.get('qty') or 0),
+                    status='Pending')
+    db.session.add(q); db.session.commit()
+    flash('QC inspection created for ' + item.name,'ok')
+    return redirect(url_for('inventory_engine.qc_list'))
+
+# ===== REPORTS =====
+@bp.route('/reports')
+def reports():
+    ensure_all()
+    # ABC Analysis
+    items = []
+    for t, cls in [('RAW',RawMaterial),('SEMI',SemiFinished),('FG',FinishedGoods)]:
+        for x in cls.query.all():
+            val = (x.current_qty or 0) * (x.unit_cost or 0)
+            items.append({'type':t,'name':x.name,'sku':getattr(x,'sku',''),
+                         'qty':x.current_qty or 0,'value':val})
+    items.sort(key=lambda x: x['value'], reverse=True)
+    total_val = sum(i['value'] for i in items)
+    cum = 0
+    for i in items:
+        cum += i['value']
+        pct = (cum/total_val*100) if total_val else 0
+        if pct <= 80: i['class'] = 'A'
+        elif pct <= 95: i['class'] = 'B'
+        else: i['class'] = 'C'
+    a_count = sum(1 for i in items if i['class']=='A')
+    b_count = sum(1 for i in items if i['class']=='B')
+    c_count = sum(1 for i in items if i['class']=='C')
+    # Aging (by receipt date)
+    now = datetime.utcnow()
+    aging = {'0-30':0,'31-60':0,'61-90':0,'90+':0}
+    moves = StockMovement.query.filter_by(movement_type='RECEIPT').all()
+    for m in moves:
+        if m.moved_at:
+            days = (now - m.moved_at).days
+            if days <= 30: aging['0-30'] += 1
+            elif days <= 60: aging['31-60'] += 1
+            elif days <= 90: aging['61-90'] += 1
+            else: aging['90+'] += 1
+    # Turnover (last 30 days)
+    last30 = now - timedelta(days=30)
+    recent = StockMovement.query.filter(StockMovement.moved_at >= last30).all()
+    in_qty = sum(m.qty for m in recent if m.movement_type=='RECEIPT')
+    out_qty = sum(m.qty for m in recent if m.movement_type in ('ISSUE','SCRAP'))
+    return render_template('inventory_reports.html', nav='inventory_engine',
+        items=items, a_count=a_count, b_count=b_count, c_count=c_count,
+        aging=aging, in_qty=in_qty, out_qty=out_qty,
+        moves=StockMovement.query.order_by(StockMovement.moved_at.desc()).limit(50).all(),
+        user=session.get('username'))

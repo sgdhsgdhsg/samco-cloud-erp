@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block crumb %}BOM Builder{% endblock %}
+{% block content %}
+<div style="padding:20px;">
+  <h1 style="color:#f1f5f9;margin:0 0 16px;">🧪 BOM Builder + Production</h1>
+
+  <div style="display:flex;gap:12px;margin-bottom:16px;">
+    <button onclick="showTab('create')" class="bom-tab active">➕ Create BOM</button>
+    <button onclick="showTab('list')" class="bom-tab">📋 BOM List</button>
+    <button onclick="showTab('produce')" class="bom-tab">⚙️ Production</button>
+  </div>
+  <style>
+    .bom-tab{flex:1;padding:12px;background:#1e293b;color:#94a3b8;border:2px solid #334155;border-radius:10px;cursor:pointer;font-weight:600;}
+    .bom-tab.active{background:#8b5cf6;color:#fff;border-color:#8b5cf6;}
+  </style>
+
+  <div id="tab-create" class="bom-panel" style="background:#1e293b;border-radius:10px;padding:16px;">
+    <h2 style="color:#f1f5f9;margin:0 0 12px;">Create BOM</h2>
+    <form method="post" action="{{ url_for('inventory_engine.bom_create') }}" style="display:flex;flex-direction:column;gap:10px;">
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
+        <div><label style="color:#94a3b8;font-size:.75rem;">PRODUCT TYPE</label>
+          <select name="product_type" id="prod-type" onchange="loadProducts()" style="width:100%;padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;">
+            <option value="SEMI">Semi-Finished</option><option value="FG">Finished Goods</option>
+          </select></div>
+        <div><label style="color:#94a3b8;font-size:.75rem;">PRODUCT</label>
+          <select name="product_id" id="prod-select" required style="width:100%;padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;"></select></div>
+        <div><label style="color:#94a3b8;font-size:.75rem;">VERSION</label>
+          <input name="version" value="v1" style="width:100%;padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;"></div>
+      </div>
+      <div id="components">
+        <div style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr auto;gap:6px;margin-bottom:6px;">
+          <div style="color:#94a3b8;font-size:.75rem;">Component Name</div>
+          <div style="color:#94a3b8;font-size:.75rem;">Type</div>
+          <div style="color:#94a3b8;font-size:.75rem;">Qty</div>
+          <div style="color:#94a3b8;font-size:.75rem;">Unit</div>
+          <div></div>
+        </div>
+        <div class="comp-row" style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr auto;gap:6px;margin-bottom:6px;">
+          <input name="comp_name" placeholder="Component name" style="padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;">
+          <select name="comp_type" style="padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;">
+            <option value="RAW">Raw</option><option value="SEMI">Semi</option>
+          </select>
+          <input name="comp_qty" type="number" step="0.01" placeholder="Qty" style="padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;">
+          <input name="unit_sym" value="KG" style="padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;">
+          <button type="button" onclick="this.parentElement.remove()" style="background:#ef4444;color:#fff;border:none;border-radius:6px;cursor:pointer;">✕</button>
+        </div>
+      </div>
+      <button type="button" onclick="addComponent()" style="padding:8px;background:#3b82f6;color:#fff;border:none;border-radius:6px;cursor:pointer;">+ Add Component</button>
+      <button type="submit" style="padding:12px;background:#10b981;color:#fff;border:none;border-radius:6px;cursor:pointer;font-weight:600;">💾 Save BOM</button>
+    </form>
+  </div>
+
+  <div id="tab-list" class="bom-panel" style="display:none;background:#1e293b;border-radius:10px;padding:16px;">
+    <h2 style="color:#f1f5f9;margin:0 0 12px;">📋 BOM List ({{ boms|length }})</h2>
+    <table style="width:100%;border-collapse:collapse;font-size:.85rem;">
+      <tr style="color:#94a3b8;border-bottom:1px solid #334155;">
+        <th style="padding:8px;text-align:left;">Product</th><th style="padding:8px;">Type</th>
+        <th style="padding:8px;">Version</th><th style="padding:8px;">Components</th><th style="padding:8px;">Created</th>
+      </tr>
+      {% for b in boms %}
+      <tr style="border-bottom:1px solid #334155;">
+        <td style="padding:8px;color:#f1f5f9;">{{ b.product_name }}</td>
+        <td style="padding:8px;"><span style="background:#334155;color:#f1f5f9;padding:2px 8px;border-radius:8px;font-size:.7rem;">{{ b.product_type }}</span></td>
+        <td style="padding:8px;color:#94a3b8;">{{ b.version }}</td>
+        <td style="padding:8px;color:#94a3b8;">{{ b.items|length }} items</td>
+        <td style="padding:8px;color:#94a3b8;">{{ b.created_at.strftime('%d/%m/%y') if b.created_at else '-' }}</td>
+      </tr>
+      {% else %}<tr><td colspan="5" style="padding:16px;color:#64748b;text-align:center;">No BOMs yet.</td></tr>{% endfor %}
+    </table>
+  </div>
+
+  <div id="tab-produce" class="bom-panel" style="display:none;background:#1e293b;border-radius:10px;padding:16px;">
+    <h2 style="color:#f1f5f9;margin:0 0 12px;">⚙️ Execute Production</h2>
+    <form method="post" action="{{ url_for('inventory_engine.produce') }}" style="display:flex;flex-direction:column;gap:10px;">
+      <div style="display:grid;grid-template-columns:2fr 1fr;gap:8px;">
+        <div><label style="color:#94a3b8;font-size:.75rem;">SELECT BOM</label>
+          <select name="bom_id" required style="width:100%;padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;">
+            <option value="">-- Select BOM --</option>
+            {% for b in boms %}<option value="{{b.id}}">{{b.product_name}} ({{b.version}}) - {{b.items|length}} components</option>{% endfor %}
+          </select></div>
+        <div><label style="color:#94a3b8;font-size:.75rem;">PRODUCE QTY</label>
+          <input name="produce_qty" type="number" step="0.01" required placeholder="Quantity" style="width:100%;padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;"></div>
+      </div>
+      <button type="submit" style="padding:12px;background:#f59e0b;color:#fff;border:none;border-radius:6px;cursor:pointer;font-weight:600;">⚙️ Run Production</button>
+    </form>
+  </div>
+</div>
+<script>
+var PRODUCTS = {
+  SEMI: [{% for x in semi_list %}{id:{{x.id}},name:'{{x.name}}'},{% endfor %}],
+  FG: [{% for x in fg_list %}{id:{{x.id}},name:'{{x.name}}'},{% endfor %}]
+};
+function loadProducts(){
+  var t = document.getElementById('prod-type').value;
+  var sel = document.getElementById('prod-select');
+  sel.innerHTML = '<option value="">Select</option>' + PRODUCTS[t].map(p=>'<option value="'+p.id+'">'+p.name+'</option>').join('');
+}
+function addComponent(){
+  var div = document.createElement('div');
+  div.className = 'comp-row';
+  div.style.cssText = 'display:grid;grid-template-columns:2fr 1fr 1fr 1fr auto;gap:6px;margin-bottom:6px;';
+  div.innerHTML = '<input name="comp_name" placeholder="Component name" style="padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;">' +
+    '<select name="comp_type" style="padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;"><option value="RAW">Raw</option><option value="SEMI">Semi</option></select>' +
+    '<input name="comp_qty" type="number" step="0.01" placeholder="Qty" style="padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;">' +
+    '<input name="unit_sym" value="KG" style="padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;">' +
+    '<button type="button" onclick="this.parentElement.remove()" style="background:#ef4444;color:#fff;border:none;border-radius:6px;cursor:pointer;">✕</button>';
+  document.getElementById('components').appendChild(div);
+}
+function showTab(n){
+  document.querySelectorAll('.bom-panel').forEach(p=>p.style.display='none');
+  document.querySelectorAll('.bom-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+n).style.display='block';
+  document.querySelector('[onclick="showTab(\''+n+'\')"]').classList.add('active');
+}
+loadProducts();
+</script>
+{% endblock %}

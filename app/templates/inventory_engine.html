@@ -10,6 +10,13 @@
     <a href="{{ url_for('inventory_engine.export') }}" style="padding:10px 16px;background:#3b82f6;color:#fff;border-radius:8px;text-decoration:none;font-size:.85rem;">📊 Export Movements</a>
   </div>
 
+  
+  <div style="display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap;">
+    <a href="{{ url_for('inventory_engine.index') }}" style="padding:8px 16px;background:#1e293b;color:#f1f5f9;border-radius:6px;text-decoration:none;font-size:.85rem;">📜 Ledger</a>
+    <a href="{{ url_for('inventory_engine.bom_list') }}" style="padding:8px 16px;background:#1e293b;color:#f1f5f9;border-radius:6px;text-decoration:none;font-size:.85rem;">🧪 BOM + Production</a>
+    <a href="{{ url_for('inventory_engine.qc_list') }}" style="padding:8px 16px;background:#1e293b;color:#f1f5f9;border-radius:6px;text-decoration:none;font-size:.85rem;">🔍 QC Inspector</a>
+    <a href="{{ url_for('inventory_engine.reports') }}" style="padding:8px 16px;background:#1e293b;color:#f1f5f9;border-radius:6px;text-decoration:none;font-size:.85rem;">📊 Reports</a>
+  </div>
   <div style="display:flex;gap:14px;flex-wrap:wrap;margin-bottom:16px;">
     <div style="flex:1;min-width:140px;background:#1e293b;border-left:4px solid #3b82f6;border-radius:10px;padding:14px;">
       <div style="color:#94a3b8;font-size:.8rem;">Today Moves</div>

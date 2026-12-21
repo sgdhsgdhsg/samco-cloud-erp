@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block crumb %}Reports{% endblock %}
+{% block content %}
+<div style="padding:20px;">
+  <h1 style="color:#f1f5f9;margin:0 0 16px;">📊 Inventory Reports</h1>
+
+  <div style="display:flex;gap:12px;margin-bottom:16px;">
+    <button onclick="showTab('abc')" class="rpt-tab active">📊 ABC Analysis</button>
+    <button onclick="showTab('aging')" class="rpt-tab">📅 Stock Aging</button>
+    <button onclick="showTab('turnover')" class="rpt-tab">📈 Turnover</button>
+  </div>
+  <style>
+    .rpt-tab{flex:1;padding:12px;background:#1e293b;color:#94a3b8;border:2px solid #334155;border-radius:10px;cursor:pointer;font-weight:600;}
+    .rpt-tab.active{background:#10b981;color:#fff;border-color:#10b981;}
+  </style>
+
+  <div id="tab-abc" class="rpt-panel" style="background:#1e293b;border-radius:10px;padding:16px;">
+    <h2 style="color:#f1f5f9;margin:0 0 12px;">📊 ABC Analysis ({{ items|length }} items)</h2>
+    <div style="display:flex;gap:14px;margin-bottom:16px;">
+      <div style="flex:1;background:#0f172a;border-left:4px solid #10b981;border-radius:8px;padding:12px;">
+        <div style="color:#94a3b8;font-size:.8rem;">A-Class (Top 80% value)</div>
+        <div style="color:#10b981;font-size:1.8rem;font-weight:700;">{{ a_count }}</div>
+      </div>
+      <div style="flex:1;background:#0f172a;border-left:4px solid #f59e0b;border-radius:8px;padding:12px;">
+        <div style="color:#94a3b8;font-size:.8rem;">B-Class (Next 15%)</div>
+        <div style="color:#f59e0b;font-size:1.8rem;font-weight:700;">{{ b_count }}</div>
+      </div>
+      <div style="flex:1;background:#0f172a;border-left:4px solid #ef4444;border-radius:8px;padding:12px;">
+        <div style="color:#94a3b8;font-size:.8rem;">C-Class (Last 5%)</div>
+        <div style="color:#ef4444;font-size:1.8rem;font-weight:700;">{{ c_count }}</div>
+      </div>
+    </div>
+    <table style="width:100%;border-collapse:collapse;font-size:.85rem;">
+      <tr style="color:#94a3b8;border-bottom:1px solid #334155;">
+        <th style="padding:8px;">Class</th><th style="padding:8px;text-align:left;">Item</th><th style="padding:8px;">SKU</th>
+        <th style="padding:8px;">Type</th><th style="padding:8px;text-align:right;">Qty</th><th style="padding:8px;text-align:right;">Value</th>
+      </tr>
+      {% for i in items %}
+      <tr style="border-bottom:1px solid #334155;">
+        <td style="padding:8px;">{% if i.class=='A' %}<span style="background:#10b981;color:#fff;padding:2px 8px;border-radius:8px;font-size:.7rem;">A</span>{% elif i.class=='B' %}<span style="background:#f59e0b;color:#fff;padding:2px 8px;border-radius:8px;font-size:.7rem;">B</span>{% else %}<span style="background:#ef4444;color:#fff;padding:2px 8px;border-radius:8px;font-size:.7rem;">C</span>{% endif %}</td>
+        <td style="padding:8px;color:#f1f5f9;">{{ i.name }}</td>
+        <td style="padding:8px;color:#6366f1;font-family:monospace;">{{ i.sku }}</td>
+        <td style="padding:8px;"><span style="background:#334155;color:#f1f5f9;padding:2px 6px;border-radius:8px;font-size:.65rem;">{{ i.type }}</span></td>
+        <td style="padding:8px;color:#f1f5f9;text-align:right;">{{ "%.2f"|format(i.qty) }}</td>
+        <td style="padding:8px;color:#10b981;text-align:right;">{{ "%.2f"|format(i.value) }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+  </div>
+
+  <div id="tab-aging" class="rpt-panel" style="display:none;background:#1e293b;border-radius:10px;padding:16px;">
+    <h2 style="color:#f1f5f9;margin:0 0 12px;">📅 Stock Aging (Receipt Batches)</h2>
+    <div style="display:flex;gap:14px;">
+      <div style="flex:1;background:#0f172a;border-left:4px solid #10b981;border-radius:8px;padding:14px;">
+        <div style="color:#94a3b8;font-size:.8rem;">0-30 days</div>
+        <div style="color:#10b981;font-size:2rem;font-weight:700;">{{ aging['0-30'] }}</div>
+      </div>
+      <div style="flex:1;background:#0f172a;border-left:4px solid #3b82f6;border-radius:8px;padding:14px;">
+        <div style="color:#94a3b8;font-size:.8rem;">31-60 days</div>
+        <div style="color:#3b82f6;font-size:2rem;font-weight:700;">{{ aging['31-60'] }}</div>
+      </div>
+      <div style="flex:1;background:#0f172a;border-left:4px solid #f59e0b;border-radius:8px;padding:14px;">
+        <div style="color:#94a3b8;font-size:.8rem;">61-90 days</div>
+        <div style="color:#f59e0b;font-size:2rem;font-weight:700;">{{ aging['61-90'] }}</div>
+      </div>
+      <div style="flex:1;background:#0f172a;border-left:4px solid #ef4444;border-radius:8px;padding:14px;">
+        <div style="color:#94a3b8;font-size:.8rem;">90+ days (Dead Stock)</div>
+        <div style="color:#ef4444;font-size:2rem;font-weight:700;">{{ aging['90+'] }}</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="tab-turnover" class="rpt-panel" style="display:none;background:#1e293b;border-radius:10px;padding:16px;">
+    <h2 style="color:#f1f5f9;margin:0 0 12px;">📈 Turnover (Last 30 Days)</h2>
+    <div style="display:flex;gap:14px;margin-bottom:16px;">
+      <div style="flex:1;background:#0f172a;border-left:4px solid #10b981;border-radius:8px;padding:14px;">
+        <div style="color:#94a3b8;font-size:.8rem;">Stock In</div>
+        <div style="color:#10b981;font-size:2rem;font-weight:700;">{{ "%.2f"|format(in_qty) }}</div>
+      </div>
+      <div style="flex:1;background:#0f172a;border-left:4px solid #ef4444;border-radius:8px;padding:14px;">
+        <div style="color:#94a3b8;font-size:.8rem;">Stock Out</div>
+        <div style="color:#ef4444;font-size:2rem;font-weight:700;">{{ "%.2f"|format(out_qty) }}</div>
+      </div>
+      <div style="flex:1;background:#0f172a;border-left:4px solid #3b82f6;border-radius:8px;padding:14px;">
+        <div style="color:#94a3b8;font-size:.8rem;">Net Movement</div>
+        <div style="color:#3b82f6;font-size:2rem;font-weight:700;">{{ "%.2f"|format(in_qty - out_qty) }}</div>
+      </div>
+    </div>
+    <h3 style="color:#f1f5f9;margin:16px 0 8px;">Recent Movements</h3>
+    <table style="width:100%;border-collapse:collapse;font-size:.8rem;">
+      <tr style="color:#94a3b8;border-bottom:1px solid #334155;">
+        <th style="padding:6px;">Date</th><th style="padding:6px;">Type</th><th style="padding:6px;text-align:left;">Item</th>
+        <th style="padding:6px;">Move</th><th style="padding:6px;text-align:right;">Qty</th><th style="padding:6px;">Ref</th>
+      </tr>
+      {% for m in moves %}
+      <tr style="border-bottom:1px solid #334155;">
+        <td style="padding:6px;color:#94a3b8;">{{ m.moved_at.strftime('%d/%m/%y %H:%M') if m.moved_at else '-' }}</td>
+        <td style="padding:6px;"><span style="background:#334155;color:#f1f5f9;padding:2px 6px;border-radius:8px;font-size:.65rem;">{{ m.item_type }}</span></td>
+        <td style="padding:6px;color:#f1f5f9;">{{ m.item_name }}</td>
+        <td style="padding:6px;">{% if m.movement_type=='RECEIPT' %}<span style="color:#10b981;">{{ m.movement_type }}</span>{% elif m.movement_type in ['ISSUE','SCRAP'] %}<span style="color:#ef4444;">{{ m.movement_type }}</span>{% else %}<span style="color:#f59e0b;">{{ m.movement_type }}</span>{% endif %}</td>
+        <td style="padding:6px;text-align:right;color:#f1f5f9;">{{ "%.2f"|format(m.qty) }}</td>
+        <td style="padding:6px;color:#6366f1;font-family:monospace;font-size:.7rem;">{{ m.ref_no or '-' }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+  </div>
+</div>
+<script>
+function showTab(n){
+  document.querySelectorAll('.rpt-panel').forEach(p=>p.style.display='none');
+  document.querySelectorAll('.rpt-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+n).style.display='block';
+  document.querySelector('[onclick="showTab(\''+n+'\')"]').classList.add('active');
+}
+</script>
+{% endblock %}
