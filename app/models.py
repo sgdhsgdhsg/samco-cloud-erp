@@ -348,3 +348,114 @@ class FinishedGoods(db.Model):
     category = db.relationship('Category')
     supplier = db.relationship('Supplier')
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+
+# ===== INVENTORY ENGINE (Industrial Foundation) =====
+class InventoryLocation(db.Model):
+    __tablename__ = 'inventory_locations'
+    id = db.Column(db.Integer, primary_key=True)
+    code = db.Column(db.String(60), unique=True, nullable=False)   # WH-01/A/R3/S2/B05
+    warehouse_id = db.Column(db.Integer, db.ForeignKey('warehouses.id'))
+    zone = db.Column(db.String(30))
+    aisle = db.Column(db.String(20))
+    rack = db.Column(db.String(20))
+    shelf = db.Column(db.String(20))
+    bin = db.Column(db.String(20))
+    capacity = db.Column(db.Float, default=0.0)
+    is_active = db.Column(db.Boolean, default=True)
+    warehouse = db.relationship('Warehouse')
+
+class StockMovement(db.Model):
+    __tablename__ = 'stock_movements'
+    id = db.Column(db.Integer, primary_key=True)
+    item_type = db.Column(db.String(10))      # RAW / SEMI / FG
+    item_id = db.Column(db.Integer)
+    item_name = db.Column(db.String(200))
+    movement_type = db.Column(db.String(20))  # RECEIPT/ISSUE/TRANSFER/ADJUST/SCRAP/CYCLE
+    qty = db.Column(db.Float, default=0.0)
+    unit_symbol = db.Column(db.String(20))
+    batch_no = db.Column(db.String(50))
+    mfg_date = db.Column(db.DateTime)
+    exp_date = db.Column(db.DateTime)
+    from_loc = db.Column(db.String(60))
+    to_loc = db.Column(db.String(60))
+    ref_no = db.Column(db.String(60))         # PO/INV/Production ref
+    reason = db.Column(db.String(200))        # for ADJUST/SCRAP
+    unit_cost = db.Column(db.Float, default=0.0)
+    value = db.Column(db.Float, default=0.0)
+    moved_by = db.Column(db.String(100))
+    moved_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+class SerialNumber(db.Model):
+    __tablename__ = 'serial_numbers'
+    id = db.Column(db.Integer, primary_key=True)
+    item_type = db.Column(db.String(10))
+    item_id = db.Column(db.Integer)
+    serial = db.Column(db.String(80), unique=True)
+    status = db.Column(db.String(20), default='InStock')  # InStock/Sold/Scrapped
+    batch_no = db.Column(db.String(50))
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+class BOM(db.Model):
+    __tablename__ = 'boms'
+    id = db.Column(db.Integer, primary_key=True)
+    product_type = db.Column(db.String(10))   # SEMI / FG
+    product_id = db.Column(db.Integer)
+    product_name = db.Column(db.String(200))
+    version = db.Column(db.String(20), default='v1')
+    is_active = db.Column(db.Boolean, default=True)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+class BOMItem(db.Model):
+    __tablename__ = 'bom_items'
+    id = db.Column(db.Integer, primary_key=True)
+    bom_id = db.Column(db.Integer, db.ForeignKey('boms.id'))
+    component_type = db.Column(db.String(10)) # RAW / SEMI
+    component_id = db.Column(db.Integer)
+    component_name = db.Column(db.String(200))
+    qty = db.Column(db.Float, default=0.0)
+    unit_symbol = db.Column(db.String(20))
+    bom = db.relationship('BOM', backref='items')
+
+class QCInspection(db.Model):
+    __tablename__ = 'qc_inspections'
+    id = db.Column(db.Integer, primary_key=True)
+    item_type = db.Column(db.String(10))
+    item_id = db.Column(db.Integer)
+    item_name = db.Column(db.String(200))
+    batch_no = db.Column(db.String(50))
+    qty = db.Column(db.Float, default=0.0)
+    status = db.Column(db.String(20), default='Pending')  # Pending/Pass/Fail
+    inspector = db.Column(db.String(100))
+    notes = db.Column(db.Text)
+    checked_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+class CycleCount(db.Model):
+    __tablename__ = 'cycle_counts'
+    id = db.Column(db.Integer, primary_key=True)
+    count_no = db.Column(db.String(40), unique=True)
+    warehouse_id = db.Column(db.Integer, db.ForeignKey('warehouses.id'))
+    status = db.Column(db.String(20), default='Open')
+    counted_by = db.Column(db.String(100))
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    warehouse = db.relationship('Warehouse')
+
+class CycleCountLine(db.Model):
+    __tablename__ = 'cycle_count_lines'
+    id = db.Column(db.Integer, primary_key=True)
+    count_id = db.Column(db.Integer, db.ForeignKey('cycle_counts.id'))
+    item_type = db.Column(db.String(10))
+    item_id = db.Column(db.Integer)
+    item_name = db.Column(db.String(200))
+    system_qty = db.Column(db.Float, default=0.0)
+    physical_qty = db.Column(db.Float, default=0.0)
+    variance = db.Column(db.Float, default=0.0)
+    count = db.relationship('CycleCount', backref='lines')
+
+class InventorySetting(db.Model):
+    __tablename__ = 'inventory_settings'
+    id = db.Column(db.Integer, primary_key=True)
+    valuation_method = db.Column(db.String(20), default='FIFO')  # FIFO/WAC/STD
+    fefo_enabled = db.Column(db.Boolean, default=True)
+    abc_enabled = db.Column(db.Boolean, default=True)
+    low_stock_alert = db.Column(db.Boolean, default=True)

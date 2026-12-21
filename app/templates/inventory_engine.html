@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+{% block crumb %}Inventory Engine{% endblock %}
+{% block content %}
+<div style="padding:20px;">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px;">
+    <div>
+      <h1 style="color:#f1f5f9;margin:0;">⚙️ Inventory Engine</h1>
+      <p style="color:#94a3b8;margin:4px 0 0;font-size:.85rem;">Industrial stock ledger · {{ moves|length }} movements · {{ bins|length }} bins</p>
+    </div>
+    <a href="{{ url_for('inventory_engine.export') }}" style="padding:10px 16px;background:#3b82f6;color:#fff;border-radius:8px;text-decoration:none;font-size:.85rem;">📊 Export Movements</a>
+  </div>
+
+  <div style="display:flex;gap:14px;flex-wrap:wrap;margin-bottom:16px;">
+    <div style="flex:1;min-width:140px;background:#1e293b;border-left:4px solid #3b82f6;border-radius:10px;padding:14px;">
+      <div style="color:#94a3b8;font-size:.8rem;">Today Moves</div>
+      <div style="color:#f1f5f9;font-size:1.8rem;font-weight:700;">{{ today_moves|length }}</div>
+    </div>
+    <div style="flex:1;min-width:140px;background:#1e293b;border-left:4px solid #10b981;border-radius:10px;padding:14px;">
+      <div style="color:#94a3b8;font-size:.8rem;">Total Movements</div>
+      <div style="color:#10b981;font-size:1.8rem;font-weight:700;">{{ moves|length }}</div>
+    </div>
+    <div style="flex:1;min-width:140px;background:#1e293b;border-left:4px solid #8b5cf6;border-radius:10px;padding:14px;">
+      <div style="color:#94a3b8;font-size:.8rem;">Bin Locations</div>
+      <div style="color:#8b5cf6;font-size:1.8rem;font-weight:700;">{{ bins|length }}</div>
+    </div>
+    <div style="flex:1;min-width:140px;background:#1e293b;border-left:4px solid #f59e0b;border-radius:10px;padding:14px;">
+      <div style="color:#94a3b8;font-size:.8rem;">Value Tracked</div>
+      <div style="color:#f59e0b;font-size:1.4rem;font-weight:700;">{{ cur['symbol'] }}{{ "%.0f"|format(moves|sum(attribute='value') if moves else 0) }}</div>
+    </div>
+  </div>
+
+  <div style="display:flex;gap:12px;margin-bottom:16px;flex-wrap:wrap;">
+    <button id="tab-ledger" onclick="showPanel('ledger')" class="ie-tab active">📜 Movement Ledger</button>
+    <button id="tab-bin" onclick="showPanel('bin')" class="ie-tab">📍 Bin Locations</button>
+    <button id="tab-move" onclick="showPanel('move')" class="ie-tab">➕ Record Movement</button>
+  </div>
+  <style>
+    .ie-tab{flex:1;min-width:160px;padding:12px;background:#1e293b;color:#94a3b8;border:2px solid #334155;border-radius:10px;cursor:pointer;font-weight:600;}
+    .ie-tab.active{background:#0ea5e9;color:#fff;border-color:#0ea5e9;}
+  </style>
+
+  <!-- LEDGER -->
+  <div id="panel-ledger" class="ie-panel" style="background:#1e293b;border-radius:10px;padding:16px;">
+    <input id="q" onkeyup="flt()" placeholder="🔍 Search item / batch / type..." style="width:100%;padding:10px;background:#0f172a;border:1px solid #334155;border-radius:8px;color:#f1f5f9;margin-bottom:12px;">
+    <div style="overflow-x:auto;">
+    <table id="mTable" style="width:100%;border-collapse:collapse;font-size:.8rem;min-width:900px;">
+      <tr style="color:#94a3b8;border-bottom:1px solid #334155;">
+        <th style="padding:6px;">Date</th><th style="padding:6px;">Type</th><th style="padding:6px;text-align:left;">Item</th>
+        <th style="padding:6px;">Move</th><th style="padding:6px;text-align:right;">Qty</th><th style="padding:6px;">Batch</th>
+        <th style="padding:6px;">From→To</th><th style="padding:6px;">Ref</th><th style="padding:6px;text-align:right;">Value</th><th style="padding:6px;">By</th>
+      </tr>
+      {% for m in moves %}
+      <tr style="border-bottom:1px solid #334155;">
+        <td style="padding:6px;color:#94a3b8;">{{ m.moved_at.strftime('%d/%m/%y %H:%M') if m.moved_at else '-' }}</td>
+        <td style="padding:6px;"><span style="background:#334155;color:#f1f5f9;padding:2px 6px;border-radius:8px;font-size:.65rem;">{{ m.item_type }}</span></td>
+        <td style="padding:6px;color:#f1f5f9;">{{ m.item_name }}</td>
+        <td style="padding:6px;">{% if m.movement_type=='RECEIPT' %}<span style="color:#10b981;">{{ m.movement_type }}</span>{% elif m.movement_type in ['ISSUE','SCRAP'] %}<span style="color:#ef4444;">{{ m.movement_type }}</span>{% else %}<span style="color:#f59e0b;">{{ m.movement_type }}</span>{% endif %}</td>
+        <td style="padding:6px;text-align:right;color:#f1f5f9;">{{ "%.2f"|format(m.qty or 0) }} {{ m.unit_symbol or '' }}</td>
+        <td style="padding:6px;color:#94a3b8;">{{ m.batch_no or '-' }}</td>
+        <td style="padding:6px;color:#94a3b8;font-size:.7rem;">{{ m.from_loc or '-' }} → {{ m.to_loc or '-' }}</td>
+        <td style="padding:6px;color:#6366f1;font-family:monospace;font-size:.7rem;">{{ m.ref_no or '-' }}</td>
+        <td style="padding:6px;text-align:right;color:#10b981;">{{ cur['symbol'] }}{{ "%.0f"|format(m.value or 0) }}</td>
+        <td style="padding:6px;color:#94a3b8;">{{ m.moved_by or '-' }}</td>
+      </tr>
+      {% else %}<tr><td colspan="10" style="padding:16px;color:#64748b;text-align:center;">No movements yet.</td></tr>{% endfor %}
+    </table>
+    </div>
+  </div>
+
+  <!-- BIN -->
+  <div id="panel-bin" class="ie-panel" style="display:none;background:#1e293b;border-radius:10px;padding:16px;">
+    <h2 style="color:#f1f5f9;margin:0 0 12px;">📍 Bin / Location Setup</h2>
+    <form method="post" action="{{ url_for('inventory_engine.add_bin') }}" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;">
+      <input name="code" placeholder="Code e.g. WH-01/A/R3/S2/B05" required style="flex:2;min-width:200px;padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;">
+      <select name="warehouse_id" style="padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;"><option value="">Warehouse</option>{% for w in warehouses %}<option value="{{w.id}}">{{w.name}}</option>{% endfor %}</select>
+      <input name="zone" placeholder="Zone" style="width:80px;padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;">
+      <input name="aisle" placeholder="Aisle" style="width:80px;padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;">
+      <input name="rack" placeholder="Rack" style="width:80px;padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;">
+      <input name="shelf" placeholder="Shelf" style="width:80px;padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;">
+      <input name="bin" placeholder="Bin" style="width:80px;padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;">
+      <input name="capacity" placeholder="Cap" type="number" step="0.01" style="width:90px;padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;">
+      <button type="submit" style="padding:8px 16px;background:#8b5cf6;color:#fff;border:none;border-radius:6px;cursor:pointer;">+ Add Bin</button>
+    </form>
+    <table style="width:100%;border-collapse:collapse;font-size:.8rem;">
+      <tr style="color:#94a3b8;border-bottom:1px solid #334155;">
+        <th style="padding:6px;text-align:left;">Code</th><th style="padding:6px;">Warehouse</th><th style="padding:6px;">Zone</th>
+        <th style="padding:6px;">Aisle</th><th style="padding:6px;">Rack</th><th style="padding:6px;">Shelf</th><th style="padding:6px;">Bin</th><th style="padding:6px;text-align:right;">Capacity</th><th style="padding:6px;">Active</th>
+      </tr>
+      {% for b in bins %}
+      <tr style="border-bottom:1px solid #334155;">
+        <td style="padding:6px;color:#6366f1;font-family:monospace;font-weight:700;">{{ b.code }}</td>
+        <td style="padding:6px;color:#94a3b8;">{{ b.warehouse.name if b.warehouse else '-' }}</td>
+        <td style="padding:6px;color:#94a3b8;">{{ b.zone or '-' }}</td>
+        <td style="padding:6px;color:#94a3b8;">{{ b.aisle or '-' }}</td>
+        <td style="padding:6px;color:#94a3b8;">{{ b.rack or '-' }}</td>
+        <td style="padding:6px;color:#94a3b8;">{{ b.shelf or '-' }}</td>
+        <td style="padding:6px;color:#94a3b8;">{{ b.bin or '-' }}</td>
+        <td style="padding:6px;color:#f1f5f9;text-align:right;">{{ "%.0f"|format(b.capacity or 0) }}</td>
+        <td style="padding:6px;">{% if b.is_active %}<span style="color:#10b981;">✓</span>{% else %}<span style="color:#64748b;">✗</span>{% endif %}</td>
+      </tr>
+      {% else %}<tr><td colspan="9" style="padding:16px;color:#64748b;text-align:center;">No bins yet.</td></tr>{% endfor %}
+    </table>
+  </div>
+
+  <!-- RECORD MOVE -->
+  <div id="panel-move" class="ie-panel" style="display:none;background:#1e293b;border-radius:10px;padding:16px;">
+    <h2 style="color:#f1f5f9;margin:0 0 12px;">➕ Record Stock Movement</h2>
+    <form method="post" action="{{ url_for('inventory_engine.log_move') }}" style="display:flex;flex-direction:column;gap:10px;">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <div><label style="color:#94a3b8;font-size:.75rem;">ITEM *</label>
+          <select name="item_sel" required style="width:100%;padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;">
+            <option value="">-- Select --</option>
+            <optgroup label="Raw Materials">{% for x in raw_list %}<option value="RAW:{{x.id}}">{{x.sku}} - {{x.name}}</option>{% endfor %}</optgroup>
+            <optgroup label="Semi-Finished">{% for x in semi_list %}<option value="SEMI:{{x.id}}">{{x.sku}} - {{x.name}}</option>{% endfor %}</optgroup>
+            <optgroup label="Finished Goods">{% for x in fg_list %}<option value="FG:{{x.id}}">{{x.sku}} - {{x.name}}</option>{% endfor %}</optgroup>
+          </select></div>
+        <div><label style="color:#94a3b8;font-size:.75rem;">MOVEMENT TYPE *</label>
+          <select name="movement_type" required style="width:100%;padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;">
+            <option value="RECEIPT">📥 Receipt</option><option value="ISSUE">📤 Issue</option>
+            <option value="TRANSFER">🔄 Transfer</option><option value="ADJUST">✏️ Adjustment</option>
+            <option value="SCRAP">🗑️ Scrap/Waste</option><option value="CYCLE">🔢 Cycle Count</option>
+          </select></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
+        <div><label style="color:#94a3b8;font-size:.75rem;">QTY *</label>
+          <input name="qty" type="number" step="0.01" required placeholder="Quantity" style="width:100%;padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;"></div>
+        <div><label style="color:#94a3b8;font-size:.75rem;">UNIT</label>
+          <select name="unit_symbol" style="width:100%;padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;">
+            <option value="KG">KG</option><option value="PCS">PCS</option><option value="Bottle">Bottle</option><option value="Carton">Carton</option><option value="MTR">MTR</option>
+          </select></div>
+        <div><label style="color:#94a3b8;font-size:.75rem;">UNIT COST</label>
+          <input name="unit_cost" type="number" step="0.01" placeholder="Cost" style="width:100%;padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;"></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
+        <div><label style="color:#94a3b8;font-size:.75rem;">BATCH NO</label>
+          <input name="batch_no" placeholder="Batch/Lot" style="width:100%;padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;"></div>
+        <div><label style="color:#94a3b8;font-size:.75rem;">MFG DATE</label>
+          <input name="mfg_date" type="date" style="width:100%;padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;"></div>
+        <div><label style="color:#94a3b8;font-size:.75rem;">EXP DATE</label>
+          <input name="exp_date" type="date" style="width:100%;padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;"></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <div><label style="color:#94a3b8;font-size:.75rem;">FROM BIN</label>
+          <select name="from_loc" style="width:100%;padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;">
+            <option value="">-</option>{% for b in bins %}<option value="{{b.code}}">{{b.code}}</option>{% endfor %}
+          </select></div>
+        <div><label style="color:#94a3b8;font-size:.75rem;">TO BIN</label>
+          <select name="to_loc" style="width:100%;padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;">
+            <option value="">-</option>{% for b in bins %}<option value="{{b.code}}">{{b.code}}</option>{% endfor %}
+          </select></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 2fr;gap:8px;">
+        <div><label style="color:#94a3b8;font-size:.75rem;">REF NO (PO/INV)</label>
+          <input name="ref_no" placeholder="Reference" style="width:100%;padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;"></div>
+        <div><label style="color:#94a3b8;font-size:.75rem;">REASON (Adjust/Scrap)</label>
+          <input name="reason" placeholder="Damage / Loss / Correction / Cycle diff" style="width:100%;padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;"></div>
+      </div>
+      <button type="submit" style="padding:12px;background:#10b981;color:#fff;border:none;border-radius:6px;cursor:pointer;font-weight:600;">✓ Log Movement</button>
+    </form>
+  </div>
+</div>
+<script>
+function showPanel(n){
+  document.querySelectorAll('.ie-panel').forEach(function(p){ p.style.display='none'; });
+  document.querySelectorAll('.ie-tab').forEach(function(t){ t.classList.remove('active'); });
+  document.getElementById('panel-'+n).style.display='block';
+  document.getElementById('tab-'+n).classList.add('active');
+}
+function flt(){
+  var v=document.getElementById('q').value.toLowerCase();
+  document.querySelectorAll('#mTable tr').forEach(function(r,i){
+    if(i===0) return;
+    r.style.display=r.textContent.toLowerCase().indexOf(v)>=0?'':'none';
+  });
+}
+</script>
+{% endblock %}
