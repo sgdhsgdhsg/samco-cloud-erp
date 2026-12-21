@@ -141,7 +141,7 @@ def issue():
     flash(f'Transferred: -{qty} {rm.name} → {i.store or "Production"}', 'ok')
     return redirect(url_for('raw_materials.index'))
 
-@bp.post('/delete_material/<int:mid>')
+@bp.route('/delete_material/<int:mid>', methods=['GET','POST'])
 def delete_material(mid):
     ensure_columns()
     m = RawMaterial.query.get(mid)
