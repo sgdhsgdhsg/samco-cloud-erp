@@ -146,7 +146,7 @@ def issue():
         try: return datetime.strptime(val, '%Y-%m-%d')
         except: return None
     i = RawIssue(
-        raw_material_id=rm_id, qty=qty,
+        raw_material_id=rm.id, qty=qty,
         warehouse_id=request.form.get('warehouse_id') or rm.warehouse_id,
         notes=request.form.get('notes', '').strip(),
         batch_no=request.form.get('batch_no', '').strip(),
