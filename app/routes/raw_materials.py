@@ -250,3 +250,38 @@ def debug():
         out['test_insert'] = f'FAIL: {e}'
         out['trace'] = traceback.format_exc()[-800:]
     return out
+
+
+@bp.route('/trace')
+def trace():
+    import traceback
+    steps = []
+    try:
+        res = ensure_columns(); steps.append('1 ensure: ' + ' | '.join(res[:6]))
+    except Exception as e:
+        steps.append('1 ensure FAIL: ' + str(e))
+    try:
+        steps.append('2 RawMaterial cols: ' + ','.join(c.name for c in RawMaterial.__table__.columns))
+    except Exception as e:
+        steps.append('2 RM cols FAIL: ' + str(e))
+    try:
+        steps.append('2b RawIssue cols: ' + ','.join(c.name for c in RawIssue.__table__.columns))
+    except Exception as e:
+        steps.append('2b RawIssue FAIL: ' + str(e))
+    try:
+        mats = RawMaterial.query.all()
+        steps.append('3 query OK: ' + str(len(mats)))
+    except Exception as e:
+        steps.append('3 query FAIL: ' + str(e)); db.session.rollback(); mats=[]
+    try:
+        html = render_template('raw_materials.html', nav='raw_materials',
+            materials=mats, units=Unit.query.all(), categories=Category.query.all(),
+            suppliers=Supplier.query.all(), warehouses=Warehouse.query.all(),
+            receipts=RawReceipt.query.order_by(RawReceipt.created_at.desc()).limit(50).all(),
+            issues=RawIssue.query.order_by(RawIssue.created_at.desc()).limit(50).all(),
+            user='test')
+        steps.append('4 TEMPLATE RENDER OK: ' + str(len(html)) + ' chars')
+    except Exception as e:
+        steps.append('4 TEMPLATE FAIL: ' + str(e))
+        steps.append(traceback.format_exc()[-1200:])
+    return {'steps': steps}
