@@ -169,7 +169,9 @@
         <div><label style="color:#94a3b8;font-size:.75rem;">TRANSFER DATE</label>
           <input name="transfer_date" type="date" style="width:100%;padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;"></div>
         <div><label style="color:#94a3b8;font-size:.75rem;">RM CODE</label>
-          <input name="raw_material_id" id="transfer-rm-input" list="transfer-rm-list" placeholder="Type or select RM Code" required oninput="onRmCodeChange(this)" style="width:100%;padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;"><datalist id="transfer-rm-list"><option value="{{ m.id }}" data-name="{{ m.name }}" data-batch="{{ m.batch_no or m.sku or '' }}">{{ m.sku }} - {{ m.name }}</option></datalist></div>
+          <input name="raw_material_id" id="transfer-rm-input" list="transfer-rm-list" placeholder="Type or select RM Code" required oninput="onRmCodeChange(this)" style="width:100%;padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;"><datalist id="transfer-rm-list">
+            {% for m in materials %}<option value="{{ m.sku }}" data-name="{{ m.name }}" data-batch="{{ m.batch_no or m.sku or '' }}">{{ m.sku }} - {{ m.name }}</option>{% endfor %}
+          </datalist></div>
       </div>
       <div><label style="color:#94a3b8;font-size:.75rem;">MATERIAL NAME</label>
         <input id="transfer-material-name" readonly placeholder="Auto-filled" style="width:100%;padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#10b981;font-weight:600;"></div>

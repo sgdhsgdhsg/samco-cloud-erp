@@ -81,9 +81,14 @@ def receipt():
     if not rm_id or qty <= 0:
         flash('Material and quantity required', 'error')
         return redirect(url_for('raw_materials.index'))
-    rm = RawMaterial.query.get(rm_id)
+    # code-aware lookup: SKU (PRM003) বা integer id দুটোই চলবে
+    rm = None
+    if str(rm_id).isdigit():
+        rm = RawMaterial.query.get(int(rm_id))
+    else:
+        rm = RawMaterial.query.filter_by(sku=str(rm_id).strip()).first()
     if not rm:
-        flash('Material not found', 'error')
+        flash('Material not found: ' + str(rm_id), 'error')
         return redirect(url_for('raw_materials.index'))
     unit_cost = float(request.form.get('unit_cost') or rm.unit_cost)
 
@@ -124,9 +129,14 @@ def issue():
     if not rm_id or qty <= 0:
         flash('Material and quantity required', 'error')
         return redirect(url_for('raw_materials.index'))
-    rm = RawMaterial.query.get(rm_id)
+    # code-aware lookup: SKU (PRM003) বা integer id দুটোই চলবে
+    rm = None
+    if str(rm_id).isdigit():
+        rm = RawMaterial.query.get(int(rm_id))
+    else:
+        rm = RawMaterial.query.filter_by(sku=str(rm_id).strip()).first()
     if not rm:
-        flash('Material not found', 'error')
+        flash('Material not found: ' + str(rm_id), 'error')
         return redirect(url_for('raw_materials.index'))
     if (rm.current_qty or 0) < qty:
         flash(f'Insufficient stock! Available: {rm.current_qty}', 'error')
