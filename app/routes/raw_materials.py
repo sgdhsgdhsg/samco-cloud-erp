@@ -24,6 +24,8 @@ def ensure_columns():
             db.session.commit()
         except Exception:
             db.session.rollback()
+    return results
+
 
 @bp.route('/')
 def index():
@@ -257,7 +259,7 @@ def trace():
     import traceback
     steps = []
     try:
-        res = ensure_columns(); steps.append('1 ensure: ' + ' | '.join(res[:6]))
+        res = ensure_columns() or []; steps.append('1 ensure: ' + ' | '.join(res[:6] if res else ['no_return']))
     except Exception as e:
         steps.append('1 ensure FAIL: ' + str(e))
     try:
@@ -277,7 +279,7 @@ def trace():
         html = render_template('raw_materials.html', nav='raw_materials',
             materials=mats, units=Unit.query.all(), categories=Category.query.all(),
             suppliers=Supplier.query.all(), warehouses=Warehouse.query.all(),
-            receipts=RawReceipt.query.order_by(RawReceipt.created_at.desc()).limit(50).all(),
+            receipts=RawReceipt.query.order_by(RawReceipt.receiving_date.desc()).limit(50).all(),
             issues=RawIssue.query.order_by(RawIssue.created_at.desc()).limit(50).all(),
             user='test')
         steps.append('4 TEMPLATE RENDER OK: ' + str(len(html)) + ' chars')
