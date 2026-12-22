@@ -97,7 +97,7 @@
         <div><label style="color:#94a3b8;font-size:.75rem;">RM CODE</label>
           <select name="raw_material_id" id="rm-code-select" required onchange="fillMaterialName()" style="width:100%;padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;">
             <option value="">-- Select RM Code --</option>
-            {% for m in materials %}<option value="{{ m.id }}" data-name="{{ m.name }}" data-batch="{{ x.batch_no or (x.sku if x.sku else \'\') }}">{{ m.sku }} - {{ m.name }}</option>{% endfor %}
+            {% for m in materials %}<option value="{{ m.id }}" data-name="{{ m.name }}" data-batch="{{ m.batch_no or m.sku or '' }}">{{ m.sku }} - {{ m.name }}</option>{% endfor %}
           </select></div>
       </div>
       <div><label style="color:#94a3b8;font-size:.75rem;">MATERIAL NAME</label>
@@ -171,7 +171,7 @@
         <div><label style="color:#94a3b8;font-size:.75rem;">RM CODE</label>
           <select name="raw_material_id" id="transfer-rm-select" required onchange="fillTransferMaterial()" style="width:100%;padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;">
             <option value="">-- Select RM Code --</option>
-            {% for m in materials %}<option value="{{ m.id }}" data-name="{{ m.name }}" data-batch="{{ x.batch_no or (x.sku if x.sku else \'\') }}">{{ m.sku }} - {{ m.name }}</option>{% endfor %}
+            {% for m in materials %}<option value="{{ m.id }}" data-name="{{ m.name }}" data-batch="{{ m.batch_no or m.sku or '' }}">{{ m.sku }} - {{ m.name }}</option>{% endfor %}
           </select></div>
       </div>
       <div><label style="color:#94a3b8;font-size:.75rem;">MATERIAL NAME</label>
