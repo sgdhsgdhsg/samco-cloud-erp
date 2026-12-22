@@ -315,3 +315,11 @@ def backfill_batch():
             updated.append(m.sku + '=' + last.batch_no)
     db.session.commit()
     return {'total': len(mats), 'updated': len(updated), 'list': updated}
+
+
+@bp.route('/batch-diag')
+def batch_diag():
+    ensure_columns()
+    mats = RawMaterial.query.all()
+    data = [{'sku': m.sku, 'batch': m.batch_no, 'name': m.name} for m in mats]
+    return {'materials': data, 'count': len(data)}
