@@ -299,3 +299,19 @@ def trace():
         steps.append('4 TEMPLATE FAIL: ' + str(e))
         steps.append(traceback.format_exc()[-1200:])
     return {'steps': steps}
+
+
+@bp.route('/backfill-batch')
+def backfill_batch():
+    """One-time: copy latest RawReceipt.batch_no into RawMaterial.batch_no"""
+    ensure_columns()
+    mats = RawMaterial.query.all()
+    updated = []
+    for m in mats:
+        last = (RawReceipt.query.filter_by(raw_material_id=m.id)
+                .order_by(RawReceipt.receiving_date.desc()).first())
+        if last and last.batch_no and m.batch_no != last.batch_no:
+            m.batch_no = last.batch_no
+            updated.append(m.sku + '=' + last.batch_no)
+    db.session.commit()
+    return {'total': len(mats), 'updated': len(updated), 'list': updated}
