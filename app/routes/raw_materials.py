@@ -7,29 +7,14 @@ bp = Blueprint('raw_materials', __name__, url_prefix='/raw-materials')
 
 def ensure_columns():
     results = []
-    for tbl, col, typ in [('raw_materials','batch_no','VARCHAR(50)'),
-                          ('raw_materials','entry_by','VARCHAR(100)'),
-                          ('raw_materials','store','VARCHAR(50)'),
-                          ('raw_receipts','entry_by','VARCHAR(100)'),
-                          ('raw_receipts','unit_symbol','VARCHAR(10)'),
-                          ('raw_receipts','po_no','VARCHAR(50)'),
-                          ('raw_receipts','mfg_date','TIMESTAMP'),
-                          ('raw_receipts','exp_date','TIMESTAMP'),
-                          ('raw_receipts','invoice_no','VARCHAR(50)'),
-                          ('raw_receipts','receiving_date','TIMESTAMP'),
-                          ('raw_issues','entry_by','VARCHAR(100)'),
-                          ('raw_issues','unit_symbol','VARCHAR(10)'),
-                          ('raw_issues','store','VARCHAR(50)'),
-                          ('raw_issues','batch_no','VARCHAR(50)'),
-                          ('raw_issues','mfg_date','TIMESTAMP'),
-                          ('raw_issues','exp_date','TIMESTAMP')]:
+    for tbl, col, typ in [('suppliers', 'commercial_reg_no', 'VARCHAR(100)'), ('suppliers', 'cr_expiry_date', 'TIMESTAMP'), ('suppliers', 'vat_number', 'VARCHAR(50)'), ('suppliers', 'website', 'VARCHAR(200)'), ('suppliers', 'road_no', 'VARCHAR(50)'), ('suppliers', 'building_no', 'VARCHAR(50)'), ('suppliers', 'district', 'VARCHAR(100)'), ('suppliers', 'city', 'VARCHAR(100)'), ('suppliers', 'country', 'VARCHAR(100)'), ('suppliers', 'postal_code', 'VARCHAR(20)'), ('suppliers', 'contact_person', 'VARCHAR(200)'), ('suppliers', 'designation', 'VARCHAR(100)'), ('suppliers', 'phone', 'VARCHAR(50)'), ('suppliers', 'whatsapp', 'VARCHAR(50)'), ('suppliers', 'payment_terms', 'VARCHAR(200)'), ('suppliers', 'bank_name', 'VARCHAR(200)'), ('suppliers', 'iban_no', 'VARCHAR(100)'), ('raw_materials', 'batch_no', 'VARCHAR(50)'), ('raw_materials', 'entry_by', 'VARCHAR(100)'), ('raw_materials', 'store', 'VARCHAR(50)'), ('raw_receipts', 'entry_by', 'VARCHAR(100)'), ('raw_receipts', 'unit_symbol', 'VARCHAR(10)'), ('raw_receipts', 'po_no', 'VARCHAR(50)'), ('raw_receipts', 'mfg_date', 'TIMESTAMP'), ('raw_receipts', 'exp_date', 'TIMESTAMP'), ('raw_receipts', 'invoice_no', 'VARCHAR(50)'), ('raw_receipts', 'receiving_date', 'TIMESTAMP'), ('raw_issues', 'entry_by', 'VARCHAR(100)'), ('raw_issues', 'unit_symbol', 'VARCHAR(10)'), ('raw_issues', 'store', 'VARCHAR(50)'), ('raw_issues', 'batch_no', 'VARCHAR(50)'), ('raw_issues', 'mfg_date', 'TIMESTAMP'), ('raw_issues', 'exp_date', 'TIMESTAMP')]:
         try:
-            db.session.execute(text("ALTER TABLE " + tbl + " ADD COLUMN IF NOT EXISTS " + col + " " + typ))
+            db.session.execute(text(f"ALTER TABLE {tbl} ADD COLUMN IF NOT EXISTS {col} {typ}"))
             db.session.commit()
-            results.append(col + ':ok')
+            results.append(f"{tbl}.{col}:ok")
         except Exception as e:
             db.session.rollback()
-            results.append(col + ':ERR[' + str(e)[:40] + ']')
+            results.append(f"{tbl}.{col}:ERR[{str(e)[:40]}]")
     return results
 
 
@@ -41,11 +26,12 @@ def index():
     low_stock = [m for m in materials if m.current_qty <= m.reorder_level]
     resp = make_response(render_template('raw_materials.html', nav='raw_materials',
         materials=materials, total_value=total_value, low_stock=low_stock,
+        batch_summary=build_batch_summary(),
         units=Unit.query.all(), categories=Category.query.all(),
         suppliers=Supplier.query.all(), warehouses=Warehouse.query.all(),
         receipts=RawReceipt.query.order_by(RawReceipt.receiving_date.desc()).limit(20).all(),
         issues=RawIssue.query.order_by(RawIssue.issue_date.desc()).limit(20).all(),
-        now=datetime.utcnow(), users=User.query.all(),
+        now=__import__('datetime').datetime.utcnow(), users=User.query.all(),
         user=session.get('username')))
     resp.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
     return resp
@@ -73,7 +59,37 @@ def add_material():
     flash(f'Raw Material "{name}" added', 'ok')
     return redirect(url_for('raw_materials.index'))
 
-@bp.post('/receipt')
+def build_batch_summary():
+    """Per (material,batch): received, transferred, remaining, times, last_date, status"""
+    issues = RawIssue.query.all()
+    receipts = RawReceipt.query.all()
+    from collections import defaultdict
+    agg = defaultdict(lambda: {'recv':0.0,'trans':0.0,'times':0,'last':None,'name':'','sku':'','unit':''})
+    for rc in receipts:
+        k=(rc.raw_material_id, rc.batch_no or '')
+        agg[k]['recv'] += float(rc.qty or 0)
+        if rc.raw_material:
+            agg[k]['name']=rc.raw_material.name; agg[k]['sku']=rc.raw_material.sku
+            agg[k]['unit']=rc.unit_symbol or ''
+    for i in issues:
+        k=(i.raw_material_id, i.batch_no or '')
+        agg[k]['trans'] += float(i.qty or 0)
+        agg[k]['times'] += 1
+        if i.issue_date and (agg[k]['last'] is None or i.issue_date>agg[k]['last']):
+            agg[k]['last']=i.issue_date
+        if i.raw_material and not agg[k]['name']:
+            agg[k]['name']=i.raw_material.name; agg[k]['sku']=i.raw_material.sku
+            agg[k]['unit']=i.unit_symbol or ''
+    rows=[]
+    for (mid,bn),d in agg.items():
+        rem = d['recv']-d['trans']
+        rows.append({'sku':d['sku'],'name':d['name'],'batch':bn,'unit':d['unit'],
+            'recv':d['recv'],'trans':d['trans'],'remaining':rem,'times':d['times'],
+            'last':d['last'],'status':'DEPLETED' if rem<=0 else 'ACTIVE'})
+    rows.sort(key=lambda x:(x['status']!='DEPLETED', x['sku']))
+    return rows
+
+
 def receipt():
     ensure_columns()  # ← এইটাই missing ছিল!
     rm_id = request.form.get('raw_material_id')
@@ -122,6 +138,48 @@ def receipt():
     return redirect(url_for('raw_materials.index'))
 
 @bp.post('/issue')
+
+@bp.route('/receipt', methods=['POST'])
+def receipt():
+    """Record raw material receipt (GRN)"""
+    ensure_columns()
+    rm_id = request.form.get('raw_material_id')
+    qty = float(request.form.get('qty') or 0)
+    batch_no = request.form.get('batch_no', '').strip()
+    invoice_no = request.form.get('invoice_no', '').strip()
+    po_no = request.form.get('po_no', '').strip()
+    if not rm_id or qty <= 0:
+        flash('Material and quantity required', 'error')
+        return redirect(url_for('raw_materials.index'))
+    rm = RawMaterial.query.get(rm_id)
+    if not rm:
+        flash('Material not found', 'error')
+        return redirect(url_for('raw_materials.index'))
+    def pd(val):
+        if not val: return None
+        try: return datetime.strptime(val, '%Y-%m-%d')
+        except: return None
+    mfg_date = pd(request.form.get('mfg_date'))
+    exp_date = pd(request.form.get('exp_date'))
+    receiving_date = pd(request.form.get('receiving_date')) or datetime.utcnow()
+    receipt_obj = RawReceipt(
+        raw_material_id=rm.id, qty=qty, batch_no=batch_no,
+        invoice_no=invoice_no, po_no=po_no,
+        mfg_date=mfg_date, exp_date=exp_date, receiving_date=receiving_date,
+        unit_symbol=rm.unit.name if rm.unit else '',
+        entry_by=session.get('username', 'Admin')
+    )
+    db.session.add(receipt_obj)
+    rm.current_qty = (rm.current_qty or 0) + qty
+    if batch_no and not rm.batch_no:
+        rm.batch_no = batch_no
+    db.session.commit()
+    flash(f'Received: +{qty} {rm.name} (Batch: {batch_no or "N/A"})', 'ok')
+    return redirect(url_for('raw_materials.index'))
+
+
+
+@bp.route('/issue', methods=['POST'])
 def issue():
     ensure_columns()  # ← এখানেও
     rm_id = request.form.get('raw_material_id')
@@ -302,8 +360,7 @@ def trace():
             issues=RawIssue.query.order_by(RawIssue.issue_date.desc()).limit(50).all(),
             total_value=sum((x.current_qty or 0)*(x.unit_cost or 0) for x in mats),
             low_count=sum(1 for x in mats if (x.current_qty or 0)<=(x.reorder_level or 0)),
-            empty_count=sum(1 for x in mats if (x.current_qty or 0)<=0),
-            cur={'symbol':'\ufdfc','code':'SAR'}, user='test')
+            empty_count=sum(1 for x in mats if (x.current_qty or 0)<=0),)
         steps.append('4 TEMPLATE RENDER OK: ' + str(len(html)) + ' chars')
     except Exception as e:
         steps.append('4 TEMPLATE FAIL: ' + str(e))
@@ -462,3 +519,6 @@ def export_transfers():
     return send_file(output, as_attachment=True,
         download_name='transfers.xlsx',
         mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+
+
+

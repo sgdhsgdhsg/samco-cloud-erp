@@ -41,9 +41,9 @@
     <div class="brand"><div class="brand-mark">S</div><div class="brand-name">SAMCO <span>v4</span></div></div>
     <nav class="nav">
       <div class="nav-label">Main</div>
-      <a class="nav-item {{ 'active' if nav=='dash' }}" href="{{ url_for('dashboard') }}"><svg><use href="#i-grid"/></svg>Dashboard</a>
+      <a class="nav-item {{ 'active' if nav=='dash' }}" href="{{ url_for('reports.dashboard') }}"><svg><use href="#i-grid"/></svg>Dashboard</a>
       <a class="nav-item {{ 'active' if nav=='products' }}" href="{{ url_for('products.list') }}"><svg><use href="#i-cube"/></svg>Products<span class="badge">{{ product_count or 0 }}</span></a>
-      <a class="nav-item {{ 'active' if nav=='inventory' }}" href="{{ url_for('inventory.list') }}"><svg><use href="#i-box"/></svg>Inventory</a>
+      <a class="nav-item {{ 'active' if nav=='inventory' }}" href="{{ url_for('inventory.overview') }}"><svg><use href="#i-box"/></svg>Inventory</a>
       <a class="nav-item {{ 'active' if nav=='inventory' }}" href="{{ url_for('inventory.overview') }}" style="padding-left:32px;font-size:.85rem;opacity:.85;">📊 Overview</a>
       
       <div class="nav-label">Materials</div>
@@ -54,7 +54,7 @@
             <div class="nav-label">Operations</div>
       <a class="nav-item {{ 'active' if nav=='purchase_orders' }}" href="{{ url_for('purchase_orders.list') }}"><svg><use href="#i-cart"/></svg>Purchase Orders<span class="badge">{{ po_count or 0 }}</span></a>
       <a class="nav-item {{ 'active' if nav=='transfers' }}" href="{{ url_for('transfers.list') }}"><svg><use href="#i-transfer"/></svg>Transfers<span class="badge">{{ transfer_count or 0 }}</span></a>
-      <a class="nav-item {{ 'active' if nav=='purchases' }}" href="{{ url_for('purchases.list') }}"><svg><use href="#i-cart"/></svg>Purchases<span class="badge">{{ purchase_count or 0 }}</span></a>
+      <a class="nav-item {{ 'active' if nav=='purchases' }}" href="{{ url_for('purchase_orders.list') }}"><svg><use href="#i-cart"/></svg>Purchases<span class="badge">{{ purchase_count or 0 }}</span></a>
       <a class="nav-item {{ 'active' if nav=='sales' }}" href="{{ url_for('sales.list') }}"><svg><use href="#i-chart"/></svg>Sales<span class="badge">{{ sale_count or 0 }}</span></a>
       <div class="nav-label">People</div>
       <a class="nav-item {{ 'active' if nav=='suppliers' }}" href="{{ url_for('suppliers.list') }}"><svg><use href="#i-truck"/></svg>Suppliers<span class="badge">{{ supplier_count or 0 }}</span></a>
@@ -68,7 +68,7 @@
         <div class="avatar">{{ (user or 'U')[:1]|upper }}</div>
         <div class="meta"><b>{{ user }}</b><br><small>{{ session.get('division','-') }} - {{ session.get('role','user') }}</small></div>
       </div>
-      <a class="logout" href="{{ url_for('logout') }}"><svg style="width:16px;height:16px;stroke:currentColor;fill:none"><use href="#i-out"/></svg>Logout</a>
+      <a class="logout" href="{{ '#' }}"><svg style="width:16px;height:16px;stroke:currentColor;fill:none"><use href="#i-out"/></svg>Logout</a>
     </div>
   </aside>
 
