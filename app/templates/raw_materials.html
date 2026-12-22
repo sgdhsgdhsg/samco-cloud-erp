@@ -206,14 +206,14 @@
   <button onclick="document.getElementById('import-modal').style.display='flex'" style="padding:10px 16px;background:#3b82f6;color:#fff;border:none;border-radius:8px;cursor:pointer;font-size:.85rem;">📥 Import Excel</button>
     <table style="width:100%;border-collapse:collapse;font-size:.8rem;">
       <tr style="color:#94a3b8;border-bottom:1px solid #334155;">
-        <th style="padding:6px;text-align:left;">Material</th><th style="padding:6px;text-align:right;">Qty</th>
+        <th style="padding:6px;text-align:left;">Material</th><th style="padding:6px;text-align:center;">Qty</th>
         <th style="padding:6px;text-align:center;">Batch</th>
         <th style="padding:6px;text-align:center;">Store</th><th style="padding:6px;text-align:center;">Entry By</th><th style="padding:6px;text-align:center;">Date</th>
       </tr>
       {% for i in issues %}
       <tr style="border-bottom:1px solid #334155;">
         <td style="padding:6px;color:#f1f5f9;">{{ i.raw_material.name if i.raw_material else '?' }}</td>
-        <td style="padding:6px;text-align:right;color:#f59e0b;">-{{ "%.2f"|format(i.qty) }} {{ i.unit_symbol or '' }}</td>
+        <td style="padding:6px;text-align:center;color:#f59e0b;">-{{ "%.2f"|format(i.qty) }} {{ i.unit_symbol or '' }}</td>
         <td style="padding:6px;text-align:center;color:#94a3b8;">{{ i.batch_no or '-' }}</td>
         <td style="padding:6px;text-align:center;"><span style="background:#3b82f6;color:#fff;padding:2px 8px;border-radius:10px;font-size:.7rem;">{{ i.store or 'Production' }}</span></td>
         <td style="padding:6px;text-align:center;color:#6366f1;">{{ i.entry_by or '-' }}</td>
