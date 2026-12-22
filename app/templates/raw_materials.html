@@ -169,10 +169,7 @@
         <div><label style="color:#94a3b8;font-size:.75rem;">TRANSFER DATE</label>
           <input name="transfer_date" type="date" style="width:100%;padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;"></div>
         <div><label style="color:#94a3b8;font-size:.75rem;">RM CODE</label>
-          <select name="raw_material_id" id="transfer-rm-select" required onchange="fillBatch(this)" style="width:100%;padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;">
-            <option value="">-- Select RM Code --</option>
-            {% for m in materials %}<option value="{{ m.id }}" data-name="{{ m.name }}" data-batch="{{ m.batch_no or m.sku or '' }}">{{ m.sku }} - {{ m.name }}</option>{% endfor %}
-          </select></div>
+          <input name="raw_material_id" id="transfer-rm-input" list="transfer-rm-list" placeholder="Type or select RM Code" required oninput="onRmCodeChange(this)" style="width:100%;padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;"><datalist id="transfer-rm-list"><option value="{{ m.id }}" data-name="{{ m.name }}" data-batch="{{ m.batch_no or m.sku or '' }}">{{ m.sku }} - {{ m.name }}</option></datalist></div>
       </div>
       <div><label style="color:#94a3b8;font-size:.75rem;">MATERIAL NAME</label>
         <input id="transfer-material-name" readonly placeholder="Auto-filled" style="width:100%;padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#10b981;font-weight:600;"></div>
@@ -183,10 +180,8 @@
           <input name="qty" type="number" step="0.01" required placeholder="Quantity" style="width:100%;padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;"></div>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-        <div><label style="color:#94a3b8;font-size:.75rem;">MFG DATE</label>
-          <input name="mfg_date" type="date" style="width:100%;padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;"></div>
-        <div><label style="color:#94a3b8;font-size:.75rem;">EXP DATE</label>
-          <input name="exp_date" type="date" style="width:100%;padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;"></div>
+        
+        
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
         <div><label style="color:#94a3b8;font-size:.75rem;">UNIT</label>
@@ -229,6 +224,38 @@
 </div>
 
 <script>
+function onRmCodeChange(inp){
+  var code = inp.value.trim();
+  if(!code) return;
+  var f = inp.closest('form'); if(!f) return;
+  var nm = f.querySelector('input[name="material_name"], input[placeholder="Auto-filled"], input[readonly]');
+  var bt = f.querySelector('input[name="batch_no"]');
+  // find matching option in datalist
+  var list = document.getElementById(inp.getAttribute('list'));
+  if(list){
+    var opts = list.querySelectorAll('option');
+    for(var i=0;i<opts.length;i++){
+      if(opts[i].value === code){
+        if(nm) nm.value = opts[i].textContent;
+        // get batch from hidden data
+        var batch = opts[i].getAttribute('data-batch') || '';
+        if(bt) bt.value = batch;
+        return;
+      }
+    }
+  }
+  // Manual type: try to find by code prefix in options
+  var allOpts = document.querySelectorAll('#rm-code-list option');
+  for(var i=0;i<allOpts.length;i++){
+    if(allOpts[i].value.indexOf(code) !== -1){
+      if(nm) nm.value = allOpts[i].textContent;
+      var batch = allOpts[i].getAttribute('data-batch') || '';
+      if(bt) bt.value = batch;
+      return;
+    }
+  }
+}
+
 function fillBatch(sel){
   var opt = sel.options[sel.selectedIndex];
   var nm = opt.getAttribute('data-name') || '';
