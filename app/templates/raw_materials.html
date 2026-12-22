@@ -204,6 +204,7 @@
     </form>
     <h3 style="color:#f59e0b;margin:0 0 10px;font-size:1rem;">📜 Recent Transfers to Production</h3>
   <button onclick="document.getElementById('import-modal').style.display='flex'" style="padding:10px 16px;background:#3b82f6;color:#fff;border:none;border-radius:8px;cursor:pointer;font-size:.85rem;">📥 Import Excel</button>
+  <a href="{{ url_for('raw_materials.export_transfers') }}" style="padding:10px 16px;background:#10b981;color:#fff;border:none;border-radius:8px;cursor:pointer;font-size:.85rem;text-decoration:none;">📊 Export Excel</a>
     <table style="width:100%;border-collapse:collapse;font-size:.8rem;">
       <tr style="color:#94a3b8;border-bottom:1px solid #334155;">
         <th style="padding:6px;text-align:left;">Material</th><th style="padding:6px;text-align:center;">Qty</th>

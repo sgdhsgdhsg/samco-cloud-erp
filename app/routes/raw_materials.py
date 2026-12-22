@@ -419,3 +419,46 @@ def import_excel():
         flash(f'Import failed: {str(e)[:100]}', 'error')
     
     return redirect(url_for('raw_materials.index'))
+
+
+@bp.route('/export-transfers')
+def export_transfers():
+    """Export Recent Transfers to Excel"""
+    from openpyxl import Workbook
+    from io import BytesIO
+    from flask import send_file
+    
+    issues = RawIssue.query.order_by(RawIssue.issue_date.desc()).all()
+    
+    wb = Workbook()
+    ws = wb.active
+    ws.title = 'Transfers'
+    
+    # Header
+    ws.append(['Material', 'SKU', 'Qty', 'Unit', 'Batch', 'Store', 'Entry By', 'Date'])
+    
+    for i in issues:
+        mat = RawMaterial.query.get(i.raw_material_id)
+        ws.append([
+            mat.name if mat else '?',
+            mat.sku if mat else '?',
+            float(i.qty or 0),
+            i.unit_symbol or '',
+            i.batch_no or '',
+            i.store or '',
+            i.entry_by or '',
+            i.issue_date.strftime('%d/%m/%Y') if i.issue_date else ''
+        ])
+    
+    # Auto width
+    for col in ws.columns:
+        width = max(len(str(c.value)) if c.value else 0 for c in col) + 2
+        ws.column_dimensions[col[0].column_letter].width = min(width, 30)
+    
+    output = BytesIO()
+    wb.save(output)
+    output.seek(0)
+    
+    return send_file(output, as_attachment=True,
+        download_name='transfers.xlsx',
+        mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
