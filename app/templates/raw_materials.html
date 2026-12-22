@@ -224,6 +224,20 @@
 </div>
 
 <script>
+function fillBatchInput(inp){
+  var v = inp.value.trim(); if(!v) return;
+  var f = inp.closest('form'); if(!f) return;
+  var list = document.getElementById(inp.getAttribute('list')); if(!list) return;
+  var opts = list.querySelectorAll('option');
+  for(var i=0;i<opts.length;i++){
+    if(opts[i].value===v){
+      var nm=f.querySelector('input[name="material_name"]'); if(nm) nm.value=opts[i].getAttribute('data-name')||'';
+      var bt=f.querySelector('input[name="batch_no"]'); if(bt) bt.value=opts[i].getAttribute('data-batch')||'';
+      return;
+    }
+  }
+}
+
 function onRmCodeChange(inp){
   var code = inp.value.trim();
   if(!code) return;
