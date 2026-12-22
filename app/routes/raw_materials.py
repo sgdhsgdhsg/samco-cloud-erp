@@ -290,7 +290,10 @@ def trace():
             suppliers=Supplier.query.all(), warehouses=Warehouse.query.all(),
             receipts=RawReceipt.query.order_by(RawReceipt.receiving_date.desc()).limit(50).all(),
             issues=RawIssue.query.order_by(RawIssue.issue_date.desc()).limit(50).all(),
-            user='test')
+            total_value=sum((x.current_qty or 0)*(x.unit_cost or 0) for x in mats),
+            low_count=sum(1 for x in mats if (x.current_qty or 0)<=(x.reorder_level or 0)),
+            empty_count=sum(1 for x in mats if (x.current_qty or 0)<=0),
+            cur={'symbol':'\ufdfc','code':'SAR'}, user='test')
         steps.append('4 TEMPLATE RENDER OK: ' + str(len(html)) + ' chars')
     except Exception as e:
         steps.append('4 TEMPLATE FAIL: ' + str(e))
