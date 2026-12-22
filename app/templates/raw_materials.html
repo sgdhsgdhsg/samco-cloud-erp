@@ -138,6 +138,7 @@
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
       <h3 style="color:#10b981;margin:0;font-size:1rem;">📜 Recent Receipts</h3>
       <a href="{{ url_for('raw_materials.export_receipts') }}" style="padding:6px 12px;background:#3b82f6;color:#fff;border-radius:6px;text-decoration:none;font-size:.8rem;">📊 Export Excel</a>
+      <button onclick="document.getElementById('import-modal').style.display='flex'" style="padding:10px 16px;background:#3b82f6;color:#fff;border:none;border-radius:8px;cursor:pointer;font-size:.85rem;">📥 Import Excel</button>
     </div>
     <table style="width:100%;border-collapse:collapse;font-size:.8rem;">
       <tr style="color:#94a3b8;border-bottom:1px solid #334155;">
@@ -302,3 +303,25 @@ document.getElementById('transfer-form').addEventListener('submit',function(e){
 });
 </script>
 {% endblock %}
+
+
+<!-- Import Modal -->
+<div id="import-modal" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.7);z-index:1000;align-items:center;justify-content:center;">
+  <div style="background:#1e293b;border-radius:12px;padding:24px;max-width:500px;width:90%;">
+    <h3 style="color:#f1f5f9;margin:0 0 16px;">📥 Import Raw Materials from Excel</h3>
+    <form method="post" action="{{ url_for('raw_materials.import_excel') }}" enctype="multipart/form-data" style="display:flex;flex-direction:column;gap:12px;">
+      <div>
+        <label style="color:#94a3b8;font-size:.85rem;">Excel File (.xlsx)</label>
+        <input type="file" name="file" accept=".xlsx,.xls" required style="width:100%;padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;">
+      </div>
+      <div style="background:#0f172a;border-radius:6px;padding:12px;font-size:.8rem;color:#94a3b8;">
+        <strong style="color:#f1f5f9;">Excel Format:</strong><br>
+        Columns: SKU, Name, Unit, Category, Supplier, Warehouse, Reorder Level, Unit Cost
+      </div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;">
+        <button type="button" onclick="document.getElementById('import-modal').style.display='none'" style="padding:8px 16px;background:#64748b;color:#fff;border:none;border-radius:6px;cursor:pointer;">Cancel</button>
+        <button type="submit" style="padding:8px 16px;background:#10b981;color:#fff;border:none;border-radius:6px;cursor:pointer;">Import</button>
+      </div>
+    </form>
+  </div>
+</div>
