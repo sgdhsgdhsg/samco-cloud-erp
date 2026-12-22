@@ -333,3 +333,89 @@ def batch_diag():
     mats = RawMaterial.query.all()
     data = [{'sku': m.sku, 'batch': m.batch_no, 'name': m.name} for m in mats]
     return {'materials': data, 'count': len(data)}
+
+
+
+@bp.route('/import-excel', methods=['POST'])
+def import_excel():
+    """Import Raw Materials from Excel file"""
+    try:
+        from openpyxl import load_workbook
+        from io import BytesIO
+    except ImportError:
+        flash('openpyxl library missing', 'error')
+        return redirect(url_for('raw_materials.index'))
+    
+    file = request.files.get('file')
+    if not file or not file.filename:
+        flash('No file selected', 'error')
+        return redirect(url_for('raw_materials.index'))
+    
+    try:
+        wb = load_workbook(filename=BytesIO(file.read()))
+        ws = wb.active
+        
+        imported = 0
+        skipped = 0
+        errors = []
+        
+        for row_num, row in enumerate(ws.iter_rows(min_row=2, values_only=True), start=2):
+            if not row or not row[0]:
+                continue
+            
+            try:
+                sku = str(row[0]).strip()
+                name = str(row[1]).strip() if row[1] else sku
+                
+                # Check duplicate
+                if RawMaterial.query.filter_by(sku=sku).first():
+                    skipped += 1
+                    continue
+                
+                # Lookup related entities
+                unit = Unit.query.filter_by(name=str(row[2]).strip()).first() if row[2] else None
+                category = Category.query.filter_by(name=str(row[3]).strip()).first() if row[3] else None
+                supplier = Supplier.query.filter_by(name=str(row[4]).strip()).first() if row[4] else None
+                warehouse = Warehouse.query.filter_by(name=str(row[5]).strip()).first() if row[5] else None
+                
+                reorder = float(row[6]) if row[6] else 0.0
+                cost = float(row[7]) if row[7] else 0.0
+                
+                # Entry By - session থেকে বা Excel থেকে
+                entry_by = None
+                if len(row) > 8 and row[8]:
+                    entry_by = str(row[8]).strip()
+                else:
+                    # Session থেকে user name
+                    entry_by = session.get('user', {}).get('name', 'Admin') if session.get('user') else 'Admin'
+                
+                rm = RawMaterial(
+                    sku=sku, name=name,
+                    unit_id=unit.id if unit else None,
+                    category_id=category.id if category else None,
+                    supplier_id=supplier.id if supplier else None,
+                    warehouse_id=warehouse.id if warehouse else None,
+                    reorder_level=reorder,
+                    unit_cost=cost,
+                    current_qty=0.0,
+                    entry_by=entry_by
+                )
+                db.session.add(rm)
+                imported += 1
+            except Exception as e:
+                errors.append(f'Row {row_num}: {str(e)[:50]}')
+        
+        db.session.commit()
+        
+        msg = f'Imported {imported} materials'
+        if skipped > 0:
+            msg += f', skipped {skipped} duplicates'
+        if errors:
+            msg += f', {len(errors)} errors'
+        flash(msg, 'ok')
+        
+    except Exception as e:
+        db.session.rollback()
+        flash(f'Import failed: {str(e)[:100]}', 'error')
+    
+    return redirect(url_for('raw_materials.index'))
