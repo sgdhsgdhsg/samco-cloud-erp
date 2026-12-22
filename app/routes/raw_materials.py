@@ -108,6 +108,9 @@ def receipt():
         po_no=request.form.get('po_no', '').strip(),
         created_by=session.get('user_id'))
     rm.current_qty = (rm.current_qty or 0) + qty
+    rm.batch_no = request.form.get('batch_no', '').strip() or rm.batch_no
+    rm.entry_by = request.form.get('entry_by', '').strip() or rm.entry_by
+    rm.store = request.form.get('store', '').strip() or rm.store
     rm.unit_cost = unit_cost
     db.session.add(r); db.session.commit()
     flash(f'Receipt: +{qty} {rm.name} ({r.unit_symbol or ""})', 'ok')
@@ -278,7 +281,7 @@ def trace():
         steps.append('2b RawIssue FAIL: ' + str(e))
     try:
         mats = RawMaterial.query.all()
-        steps.append('3 query OK: ' + str(len(mats)))
+        steps.append('3 query OK: ' + str(len(mats)) + ' | sample: ' + str([(m.sku, m.batch_no) for m in mats[:4]]))
     except Exception as e:
         steps.append('3 query FAIL: ' + str(e)); db.session.rollback(); mats=[]
     try:

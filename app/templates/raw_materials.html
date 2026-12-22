@@ -238,7 +238,7 @@ function showPanel(name){
 function fillMaterialName(){
   const sel=document.getElementById('rm-code-select');
   document.getElementById('material-name').value=sel.options[sel.selectedIndex].dataset.name||'';
-    document.querySelector('input[name="batch_no"]').value=sel.options[sel.selectedIndex].dataset.batch||'';
+    var _f=sel.closest('form'); var _b=_f?_f.querySelector('input[name="batch_no"]'):null; if(_b)_b.value=sel.options[sel.selectedIndex].dataset.batch||'';
 }
 function fillTransferMaterial(){
   const sel=document.getElementById('transfer-rm-select');
