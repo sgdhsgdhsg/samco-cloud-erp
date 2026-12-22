@@ -6,7 +6,11 @@ from sqlalchemy import text
 bp = Blueprint('raw_materials', __name__, url_prefix='/raw-materials')
 
 def ensure_columns():
-    for tbl, col, typ in [('raw_receipts','entry_by','VARCHAR(100)'),
+    results = []
+    for tbl, col, typ in [('raw_materials','batch_no','VARCHAR(50)'),
+                          ('raw_materials','entry_by','VARCHAR(100)'),
+                          ('raw_materials','store','VARCHAR(50)'),
+                          ('raw_receipts','entry_by','VARCHAR(100)'),
                           ('raw_receipts','unit_symbol','VARCHAR(10)'),
                           ('raw_receipts','po_no','VARCHAR(50)'),
                           ('raw_receipts','mfg_date','TIMESTAMP'),
@@ -20,10 +24,12 @@ def ensure_columns():
                           ('raw_issues','mfg_date','TIMESTAMP'),
                           ('raw_issues','exp_date','TIMESTAMP')]:
         try:
-            db.session.execute(text(f"ALTER TABLE {tbl} ADD COLUMN IF NOT EXISTS {col} {typ}"))
+            db.session.execute(text("ALTER TABLE " + tbl + " ADD COLUMN IF NOT EXISTS " + col + " " + typ))
             db.session.commit()
-        except Exception:
+            results.append(col + ':ok')
+        except Exception as e:
             db.session.rollback()
+            results.append(col + ':ERR[' + str(e)[:40] + ']')
     return results
 
 
@@ -280,7 +286,7 @@ def trace():
             materials=mats, units=Unit.query.all(), categories=Category.query.all(),
             suppliers=Supplier.query.all(), warehouses=Warehouse.query.all(),
             receipts=RawReceipt.query.order_by(RawReceipt.receiving_date.desc()).limit(50).all(),
-            issues=RawIssue.query.order_by(RawIssue.created_at.desc()).limit(50).all(),
+            issues=RawIssue.query.order_by(RawIssue.issue_date.desc()).limit(50).all(),
             user='test')
         steps.append('4 TEMPLATE RENDER OK: ' + str(len(html)) + ' chars')
     except Exception as e:
