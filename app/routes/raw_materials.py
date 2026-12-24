@@ -105,7 +105,7 @@ def receipt():
     rm_id = request.form.get('raw_material_id')
     qty = float(request.form.get('qty') or 0)
     if not rm_id or qty <= 0:
-        flash('Material and quantity required', 'error')
+        flash(f'❌ Validation failed: rm_id={rm_id!r} qty={request.form.get("qty")!r}', 'error')
         return redirect(url_for('raw_materials.index'))
     # code-aware lookup: SKU (PRM003) বা integer id দুটোই চলবে
     rm = None
@@ -114,7 +114,7 @@ def receipt():
     else:
         rm = RawMaterial.query.filter_by(sku=str(rm_id).strip()).first()
     if not rm:
-        flash('Material not found: ' + str(rm_id), 'error')
+        flash(f'❌ Material not found: {rm_id!r} (tried SKU lookup)', 'error')
         return redirect(url_for('raw_materials.index'))
     unit_cost = float(request.form.get('unit_cost') or rm.unit_cost)
 
@@ -159,7 +159,7 @@ def receipt():
     invoice_no = request.form.get('invoice_no', '').strip()
     po_no = request.form.get('po_no', '').strip()
     if not rm_id or qty <= 0:
-        flash('Material and quantity required', 'error')
+        flash(f'❌ Validation failed: rm_id={rm_id!r} qty={request.form.get("qty")!r}', 'error')
         return redirect(url_for('raw_materials.index'))
     rm = find_rm(rm_id)
     if not rm:
@@ -199,7 +199,7 @@ def issue():
     qty = float(request.form.get('qty') or 0)
     if not rm_id or qty <= 0:
         app.logger.info(f'ISSUE DEBUG: FAIL validation rm_id={rm_id!r} qty={qty}')
-        flash('Material and quantity required', 'error')
+        flash(f'❌ Validation failed: rm_id={rm_id!r} qty={request.form.get("qty")!r}', 'error')
         return redirect(url_for('raw_materials.index'))
     # code-aware lookup: SKU (PRM003) বা integer id দুটোই চলবে
     rm = None
@@ -209,11 +209,11 @@ def issue():
         rm = RawMaterial.query.filter_by(sku=str(rm_id).strip()).first()
     if not rm:
         app.logger.info(f'ISSUE DEBUG: FAIL material not found for {rm_id!r}')
-        flash('Material not found: ' + str(rm_id), 'error')
+        flash(f'❌ Material not found: {rm_id!r} (tried SKU lookup)', 'error')
         return redirect(url_for('raw_materials.index'))
     if (rm.current_qty or 0) < qty:
         app.logger.info(f'ISSUE DEBUG: FAIL insufficient stock rm={rm.current_qty} qty={qty}')
-        flash(f'Insufficient stock! Available: {rm.current_qty}', 'error')
+        flash(f'❌ Insufficient stock! Available: {rm.current_qty}, Requested: {qty}', 'error')
         return redirect(url_for('raw_materials.index'))
     def pd(val):
         if not val: return None
