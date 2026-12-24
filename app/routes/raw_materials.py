@@ -179,8 +179,10 @@ def receipt():
 
 
 
-@bp.route('/issue', methods=['POST'])
+@bp.route('/issue', methods=['GET','POST'])
 def issue():
+    if request.method == 'GET':
+        return redirect(url_for('raw_materials.index'))
     ensure_columns()  # ← এখানেও
     rm_id = request.form.get('raw_material_id')
     qty = float(request.form.get('qty') or 0)
