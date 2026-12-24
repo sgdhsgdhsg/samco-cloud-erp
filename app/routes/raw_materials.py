@@ -18,6 +18,16 @@ def ensure_columns():
     return results
 
 
+def find_rm(rm_id):
+    """SKU (PRM004) বা integer id দুটোই handle করে"""
+    if not rm_id:
+        return None
+    rm_id = str(rm_id).strip()
+    if rm_id.isdigit():
+        return RawMaterial.query.get(int(rm_id))
+    return RawMaterial.query.filter_by(sku=rm_id).first()
+
+
 @bp.route('/')
 def index():
     ensure_columns()
@@ -100,7 +110,7 @@ def receipt():
     # code-aware lookup: SKU (PRM003) বা integer id দুটোই চলবে
     rm = None
     if str(rm_id).isdigit():
-        rm = RawMaterial.query.get(int(rm_id))
+        rm = find_rm(rm_id)
     else:
         rm = RawMaterial.query.filter_by(sku=str(rm_id).strip()).first()
     if not rm:
@@ -151,7 +161,7 @@ def receipt():
     if not rm_id or qty <= 0:
         flash('Material and quantity required', 'error')
         return redirect(url_for('raw_materials.index'))
-    rm = RawMaterial.query.get(rm_id)
+    rm = find_rm(rm_id)
     if not rm:
         flash('Material not found', 'error')
         return redirect(url_for('raw_materials.index'))
@@ -192,7 +202,7 @@ def issue():
     # code-aware lookup: SKU (PRM003) বা integer id দুটোই চলবে
     rm = None
     if str(rm_id).isdigit():
-        rm = RawMaterial.query.get(int(rm_id))
+        rm = find_rm(rm_id)
     else:
         rm = RawMaterial.query.filter_by(sku=str(rm_id).strip()).first()
     if not rm:
