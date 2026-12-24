@@ -195,8 +195,10 @@ def issue():
         return redirect(url_for('raw_materials.index'))
     ensure_columns()  # ← এখানেও
     rm_id = request.form.get('raw_material_id')
+    app.logger.info(f'ISSUE DEBUG: rm_id={rm_id!r} qty={request.form.get("qty")!r}')
     qty = float(request.form.get('qty') or 0)
     if not rm_id or qty <= 0:
+        app.logger.info(f'ISSUE DEBUG: FAIL validation rm_id={rm_id!r} qty={qty}')
         flash('Material and quantity required', 'error')
         return redirect(url_for('raw_materials.index'))
     # code-aware lookup: SKU (PRM003) বা integer id দুটোই চলবে
@@ -206,9 +208,11 @@ def issue():
     else:
         rm = RawMaterial.query.filter_by(sku=str(rm_id).strip()).first()
     if not rm:
+        app.logger.info(f'ISSUE DEBUG: FAIL material not found for {rm_id!r}')
         flash('Material not found: ' + str(rm_id), 'error')
         return redirect(url_for('raw_materials.index'))
     if (rm.current_qty or 0) < qty:
+        app.logger.info(f'ISSUE DEBUG: FAIL insufficient stock rm={rm.current_qty} qty={qty}')
         flash(f'Insufficient stock! Available: {rm.current_qty}', 'error')
         return redirect(url_for('raw_materials.index'))
     def pd(val):
@@ -228,6 +232,7 @@ def issue():
         issue_date=pd(request.form.get('transfer_date')) or datetime.utcnow(),
         created_by=session.get('user_id'))
     rm.current_qty = (rm.current_qty or 0) - qty
+    app.logger.info(f'ISSUE DEBUG: SUCCESS creating issue rm={rm.name} qty={qty}')
     db.session.add(i); db.session.commit()
     flash(f'Transferred: -{qty} {rm.name} → {i.store or "Production"}', 'ok')
     return redirect(url_for('raw_materials.index'))
