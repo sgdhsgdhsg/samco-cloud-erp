@@ -19,13 +19,18 @@ def ensure_columns():
 
 
 def find_rm(rm_id):
-    """SKU (PRM004) বা integer id দুটোই handle করে"""
+    """id (4) / SKU (PRM004) / Name (PS- 125) — তিনটাই handle করে"""
     if not rm_id:
         return None
-    rm_id = str(rm_id).strip()
-    if rm_id.isdigit():
-        return RawMaterial.query.get(int(rm_id))
-    return RawMaterial.query.filter_by(sku=rm_id).first()
+    key = str(rm_id).strip()
+    if key.isdigit():
+        rm = RawMaterial.query.get(int(key))
+        if rm:
+            return rm
+    rm = RawMaterial.query.filter_by(sku=key).first()
+    if rm:
+        return rm
+    return RawMaterial.query.filter_by(name=key).first()
 
 
 @bp.route('/')
@@ -108,13 +113,9 @@ def receipt():
         flash(f'❌ Validation failed: rm_id={rm_id!r} qty={request.form.get("qty")!r}', 'error')
         return redirect(url_for('raw_materials.index'))
     # code-aware lookup: SKU (PRM003) বা integer id দুটোই চলবে
-    rm = None
-    if str(rm_id).isdigit():
-        rm = find_rm(rm_id)
-    else:
-        rm = RawMaterial.query.filter_by(sku=str(rm_id).strip()).first()
+    rm = find_rm(rm_id)
     if not rm:
-        flash(f'❌ Material not found: {rm_id!r} (tried SKU lookup)', 'error')
+        flash(f'❌ RM Code not found: {rm_id!r}. Enter SKU (PRM004) or Name (PS- 125).', 'error')
         return redirect(url_for('raw_materials.index'))
     unit_cost = float(request.form.get('unit_cost') or rm.unit_cost)
 
@@ -202,14 +203,10 @@ def issue():
         flash(f'❌ Validation failed: rm_id={rm_id!r} qty={request.form.get("qty")!r}', 'error')
         return redirect(url_for('raw_materials.index'))
     # code-aware lookup: SKU (PRM003) বা integer id দুটোই চলবে
-    rm = None
-    if str(rm_id).isdigit():
-        rm = find_rm(rm_id)
-    else:
-        rm = RawMaterial.query.filter_by(sku=str(rm_id).strip()).first()
+    rm = find_rm(rm_id)
     if not rm:
         app.logger.info(f'ISSUE DEBUG: FAIL material not found for {rm_id!r}')
-        flash(f'❌ Material not found: {rm_id!r} (tried SKU lookup)', 'error')
+        flash(f'❌ RM Code not found: {rm_id!r}. Enter SKU (PRM004) or Name (PS- 125).', 'error')
         return redirect(url_for('raw_materials.index'))
     if (rm.current_qty or 0) < qty:
         app.logger.info(f'ISSUE DEBUG: FAIL insufficient stock rm={rm.current_qty} qty={qty}')

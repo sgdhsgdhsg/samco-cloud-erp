@@ -286,7 +286,7 @@ function onRmCodeChange(inp){
     var opts = list.querySelectorAll('option');
     for(var i=0;i<opts.length;i++){
       if(opts[i].value === code){
-        if(nm) nm.value = opts[i].textContent;
+        if(nm) nm.value = opts[i].getAttribute('data-name') || opts[i].value;
         // get batch from hidden data
         var batch = opts[i].getAttribute('data-batch') || '';
         if(bt) bt.value = batch;
