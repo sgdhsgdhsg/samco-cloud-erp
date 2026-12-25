@@ -487,3 +487,17 @@ def export_transfers():
 
 
 
+
+
+@bp.route('/issues-dump')
+def issues_dump():
+    issues = RawIssue.query.order_by(RawIssue.id.desc()).limit(15).all()
+    out = []
+    for i in issues:
+        m = RawMaterial.query.get(i.raw_material_id)
+        out.append({'id':i.id,'mat_id':i.raw_material_id,
+            'name':m.name if m else '?','sku':m.sku if m else '?',
+            'batch':repr(i.batch_no),'qty':i.qty,'date':str(i.issue_date)})
+    summary = build_batch_summary()
+    lld = [s for s in summary if 'LLDPE' in (s.get('name') or '')]
+    return {'issues':out,'lldpe_summary_rows':lld}
