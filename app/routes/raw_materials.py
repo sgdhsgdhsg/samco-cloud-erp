@@ -105,50 +105,6 @@ def build_batch_summary():
     return rows
 
 
-def receipt():
-    ensure_columns()  # ← এইটাই missing ছিল!
-    rm_id = request.form.get('raw_material_id')
-    qty = float(request.form.get('qty') or 0)
-    if not rm_id or qty <= 0:
-        flash(f'❌ Validation failed: rm_id={rm_id!r} qty={request.form.get("qty")!r}', 'error')
-        return redirect(url_for('raw_materials.index'))
-    # code-aware lookup: SKU (PRM003) বা integer id দুটোই চলবে
-    rm = find_rm(rm_id)
-    if not rm:
-        flash(f'❌ RM Code not found: {rm_id!r}. Enter SKU (PRM004) or Name (PS- 125).', 'error')
-        return redirect(url_for('raw_materials.index'))
-    unit_cost = float(request.form.get('unit_cost') or rm.unit_cost)
-
-    def parse_date(val):
-        if not val: return None
-        try: return datetime.strptime(val, '%Y-%m-%d')
-        except: return None
-
-    r = RawReceipt(
-        raw_material_id=rm_id, qty=qty, unit_cost=unit_cost,
-        total_cost=qty * unit_cost,
-        supplier_id=request.form.get('supplier_id') or rm.supplier_id,
-        batch_no=request.form.get('batch_no', '').strip(),
-        mfg_date=parse_date(request.form.get('mfg_date')),
-        exp_date=parse_date(request.form.get('exp_date')),
-        invoice_no=request.form.get('invoice_no', '').strip(),
-        receiving_date=parse_date(request.form.get('receiving_date')) or datetime.utcnow(),
-        warehouse_id=request.form.get('warehouse_id') or rm.warehouse_id,
-        notes=request.form.get('notes', '').strip(),
-        entry_by=request.form.get('entry_by', '').strip(),
-        unit_symbol=request.form.get('unit_symbol', '').strip(),
-        po_no=request.form.get('po_no', '').strip(),
-        created_by=session.get('user_id'))
-    rm.current_qty = (rm.current_qty or 0) + qty
-    rm.batch_no = request.form.get('batch_no', '').strip() or rm.batch_no
-    rm.entry_by = request.form.get('entry_by', '').strip() or rm.entry_by
-    rm.store = request.form.get('store', '').strip() or rm.store
-    rm.unit_cost = unit_cost
-    db.session.add(r); db.session.commit()
-    flash(f'Receipt: +{qty} {rm.name} ({r.unit_symbol or ""})', 'ok')
-    return redirect(url_for('raw_materials.index'))
-
-@bp.post('/issue')
 
 @bp.route('/receipt', methods=['POST'])
 def receipt():
