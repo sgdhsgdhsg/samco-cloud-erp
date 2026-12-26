@@ -37,10 +37,11 @@ def find_rm(rm_id):
 def index():
     ensure_columns()
     materials = RawMaterial.query.order_by(RawMaterial.name).all()
+    edit_material = RawMaterial.query.get(request.args.get('edit')) if request.args.get('edit','').isdigit() else None
     total_value = sum(m.current_qty * m.unit_cost for m in materials)
     low_stock = [m for m in materials if m.current_qty <= m.reorder_level]
     resp = make_response(render_template('raw_materials.html', nav='raw_materials',
-        materials=materials, total_value=total_value, low_stock=low_stock,
+        materials=materials, total_value=total_value, low_stock=low_stock, edit_material=edit_material,
         batch_summary=build_batch_summary(),
         units=Unit.query.all(), categories=Category.query.all(),
         suppliers=Supplier.query.all(), warehouses=Warehouse.query.all(),
@@ -79,10 +80,12 @@ def build_batch_summary():
     issues = RawIssue.query.all()
     receipts = RawReceipt.query.all()
     from collections import defaultdict
-    agg = defaultdict(lambda: {'recv':0.0,'trans':0.0,'times':0,'last':None,'name':'','sku':'','unit':''})
+    agg = defaultdict(lambda: {'recv':0.0,'trans':0.0,'times':0,'last':None,'name':'','sku':'','unit':'','exp':None})
     for rc in receipts:
         k=(rc.raw_material_id, rc.batch_no or '')
         agg[k]['recv'] += float(rc.qty or 0)
+        if rc.exp_date and (agg[k]['exp'] is None or rc.exp_date < agg[k]['exp']):
+            agg[k]['exp'] = rc.exp_date
         if rc.raw_material:
             agg[k]['name']=rc.raw_material.name; agg[k]['sku']=rc.raw_material.sku
             agg[k]['unit']=rc.unit_symbol or ''
@@ -98,9 +101,14 @@ def build_batch_summary():
     rows=[]
     for (mid,bn),d in agg.items():
         rem = d['recv']-d['trans']
+        exp_status = ''
+        if d['exp']:
+            days = (d['exp'] - datetime.utcnow()).days
+            exp_status = 'EXPIRED' if days < 0 else ('EXPIRING' if days <= 30 else 'FRESH')
         rows.append({'sku':d['sku'],'name':d['name'],'batch':bn,'unit':d['unit'],
             'recv':d['recv'],'trans':d['trans'],'remaining':rem,'times':d['times'],
-            'last':d['last'],'status':'DEPLETED' if rem<=0 else 'ACTIVE'})
+            'last':d['last'],'exp':d['exp'],'exp_status':exp_status,
+            'status':'DEPLETED' if rem<=0 else 'ACTIVE'})
     rows.sort(key=lambda x:(x['status']!='DEPLETED', x['sku']))
     return rows
 
@@ -491,3 +499,61 @@ def export_transfers():
 
 
 
+
+
+@bp.route('/update_material', methods=['POST'])
+def update_material():
+    ensure_columns()
+    mid = request.form.get('mid')
+    m = RawMaterial.query.get(mid) if mid and mid.isdigit() else None
+    if not m:
+        flash('Material not found', 'error'); return redirect(url_for('raw_materials.index'))
+    name = request.form.get('name', '').strip()
+    sku = request.form.get('sku', '').strip()
+    if not name or not sku:
+        flash('Name and SKU required', 'error'); return redirect(url_for('raw_materials.index'))
+    dup = RawMaterial.query.filter(RawMaterial.sku==sku, RawMaterial.id!=m.id).first()
+    if dup:
+        flash(f'SKU {sku} already used by another material', 'error'); return redirect(url_for('raw_materials.index'))
+    m.name = name; m.sku = sku
+    m.unit_id = request.form.get('unit_id') or None
+    m.category_id = request.form.get('category_id') or None
+    m.supplier_id = request.form.get('supplier_id') or None
+    m.warehouse_id = request.form.get('warehouse_id') or None
+    m.reorder_level = float(request.form.get('reorder_level') or 0)
+    m.min_stock = float(request.form.get('min_stock') or 0)
+    m.unit_cost = float(request.form.get('unit_cost') or 0)
+    db.session.commit()
+    flash(f'Updated "{name}"', 'ok')
+    return redirect(url_for('raw_materials.index'))
+
+@bp.route('/adjust', methods=['POST'])
+def adjust():
+    ensure_columns()
+    rm = find_rm(request.form.get('raw_material_id'))
+    qty = float(request.form.get('qty') or 0)
+    mode = request.form.get('mode')  # add / subtract / set
+    reason = request.form.get('reason', '').strip()
+    if not rm or qty < 0:
+        flash('Material and quantity required', 'error'); return redirect(url_for('raw_materials.index'))
+    old = rm.current_qty or 0
+    if mode == 'add': rm.current_qty = old + qty
+    elif mode == 'subtract': rm.current_qty = max(0, old - qty)
+    elif mode == 'set': rm.current_qty = qty
+    else:
+        flash('Invalid mode', 'error'); return redirect(url_for('raw_materials.index'))
+    db.session.commit()
+    flash(f'Stock adjusted: {rm.name} {old} → {rm.current_qty} ({mode} {qty}) {reason}', 'ok')
+    return redirect(url_for('raw_materials.index'))
+
+@bp.route('/return', methods=['POST'])
+def return_production():
+    ensure_columns()
+    rm = find_rm(request.form.get('raw_material_id'))
+    qty = float(request.form.get('qty') or 0)
+    if not rm or qty <= 0:
+        flash('Material and quantity required', 'error'); return redirect(url_for('raw_materials.index'))
+    rm.current_qty = (rm.current_qty or 0) + qty
+    db.session.commit()
+    flash(f'Returned to stock: +{qty} {rm.name} ({request.form.get("reason","").strip()})', 'ok')
+    return redirect(url_for('raw_materials.index'))
