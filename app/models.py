@@ -173,6 +173,7 @@ class Unit(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(50), unique=True, nullable=False)  # kg, pcs, liter
     symbol = db.Column(db.String(10))  # kg, pcs, L
+    conversion_factor = db.Column(db.Float, default=1.0)  # to base unit
 
 # ১৫. Category
 class Category(db.Model):
@@ -250,6 +251,19 @@ class RawReceipt(db.Model):
     warehouse = db.relationship('Warehouse')
 
 # ২০. Raw Issue (Issue to Production)
+
+
+class StoreStock(db.Model):
+    """Per-store stock tracking"""
+    __tablename__ = 'store_stock'
+    id = db.Column(db.Integer, primary_key=True)
+    raw_material_id = db.Column(db.Integer, db.ForeignKey('raw_materials.id'), nullable=False)
+    store = db.Column(db.String(50), nullable=False)
+    qty = db.Column(db.Float, default=0.0)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow)
+    raw_material = db.relationship('RawMaterial')
+    __table_args__ = (db.UniqueConstraint('raw_material_id', 'store', name='uq_store_stock'),)
+
 class RawIssue(db.Model):
     __tablename__ = 'raw_issues'
     id = db.Column(db.Integer, primary_key=True)

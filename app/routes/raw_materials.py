@@ -7,6 +7,22 @@ bp = Blueprint('raw_materials', __name__, url_prefix='/raw-materials')
 
 def ensure_columns():
     results = []
+    # Create store_stock table if not exists
+    try:
+        db.session.execute(text("""CREATE TABLE IF NOT EXISTS store_stock (
+            id INTEGER PRIMARY KEY, raw_material_id INTEGER NOT NULL,
+            store VARCHAR(50) NOT NULL, qty FLOAT DEFAULT 0,
+            updated_at TIMESTAMP,
+            UNIQUE(raw_material_id, store))"""))
+        db.session.commit(); results.append('store_stock:ok')
+    except Exception as e:
+        db.session.rollback(); results.append(f'store_stock:ERR[{str(e)[:40]}]')
+    # Add conversion_factor to units if not exists
+    try:
+        db.session.execute(text("ALTER TABLE units ADD COLUMN IF NOT EXISTS conversion_factor FLOAT DEFAULT 1"))
+        db.session.commit(); results.append('units.conversion_factor:ok')
+    except Exception as e:
+        db.session.rollback(); results.append(f'units.conversion_factor:ERR[{str(e)[:40]}]')
     for tbl, col, typ in [('raw_issues', 'entry_by', 'VARCHAR(100)'), ('raw_issues', 'unit_symbol', 'VARCHAR(10)'), ('raw_issues', 'store', 'VARCHAR(50)'), ('raw_issues', 'batch_no', 'VARCHAR(50)'), ('raw_issues', 'mfg_date', 'TIMESTAMP'), ('raw_issues', 'exp_date', 'TIMESTAMP'), ('raw_issues', 'warehouse_id', 'INTEGER'), ('raw_issues', 'notes', 'TEXT'), ('raw_issues', 'issue_date', 'TIMESTAMP'), ('raw_issues', 'created_by', 'INTEGER')]:
         try:
             db.session.execute(text(f"ALTER TABLE {tbl} ADD COLUMN IF NOT EXISTS {col} {typ}"))
@@ -36,7 +52,23 @@ def find_rm(rm_id):
 @bp.route('/')
 def index():
     ensure_columns()
-    materials = RawMaterial.query.order_by(RawMaterial.name).all()
+    # Search/Filter
+    q = request.args.get('q','').strip()
+    cat = request.args.get('category')
+    sup = request.args.get('supplier')
+    wh = request.args.get('warehouse')
+    low_only = request.args.get('low') == '1'
+    store_filter = request.args.get('store','').strip()
+    qry = RawMaterial.query
+    if q:
+        qry = qry.filter((RawMaterial.name.ilike(f'%{q}%')) | (RawMaterial.sku.ilike(f'%{q}%')))
+    if cat: qry = qry.filter_by(category_id=int(cat))
+    if sup: qry = qry.filter_by(supplier_id=int(sup))
+    if wh: qry = qry.filter_by(warehouse_id=int(wh))
+    if low_only: qry = qry.filter(RawMaterial.current_qty <= RawMaterial.reorder_level)
+    materials = qry.order_by(RawMaterial.name).all()
+    if store_filter:
+        materials = [m for m in materials if (m.store or '').lower() == store_filter.lower()]
     edit_material = RawMaterial.query.get(request.args.get('edit')) if request.args.get('edit','').isdigit() else None
     total_value = sum(m.current_qty * m.unit_cost for m in materials)
     low_stock = [m for m in materials if m.current_qty <= m.reorder_level]
@@ -556,4 +588,114 @@ def return_production():
     rm.current_qty = (rm.current_qty or 0) + qty
     db.session.commit()
     flash(f'Returned to stock: +{qty} {rm.name} ({request.form.get("reason","").strip()})', 'ok')
+    return redirect(url_for('raw_materials.index'))
+
+
+@bp.route('/receipt/<int:rid>/print')
+def print_receipt(rid):
+    """Generate PDF for a receipt"""
+    from reportlab.lib.pagesizes import A4
+    from reportlab.lib import colors
+    from reportlab.lib.units import cm
+    from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer
+    from reportlab.lib.styles import getSampleStyleSheet
+    from io import BytesIO
+    from flask import send_file
+    rec = RawReceipt.query.get(rid)
+    if not rec:
+        flash('Receipt not found', 'error'); return redirect(url_for('raw_materials.index'))
+    rm = rec.raw_material
+    buf = BytesIO()
+    doc = SimpleDocTemplate(buf, pagesize=A4, topMargin=1*cm, bottomMargin=1*cm)
+    styles = getSampleStyleSheet()
+    elems = []
+    elems.append(Paragraph('<b>GOODS RECEIPT NOTE</b>', styles['Title']))
+    elems.append(Spacer(1, 0.3*cm))
+    elems.append(Paragraph(f'Receipt ID: {rec.id}', styles['Normal']))
+    elems.append(Paragraph(f'Date: {rec.receiving_date.strftime("%d/%m/%Y %H:%M") if rec.receiving_date else "-"}', styles['Normal']))
+    elems.append(Spacer(1, 0.3*cm))
+    data = [
+        ['Field', 'Value'],
+        ['Material', rm.name if rm else '-'],
+        ['SKU', rm.sku if rm else '-'],
+        ['Batch', rec.batch_no or '-'],
+        ['Qty', f'{rec.qty} {rec.unit_symbol or ""}'],
+        ['Unit Cost', f'{rec.unit_cost or 0:.2f}'],
+        ['Total Cost', f'{rec.total_cost or 0:.2f}'],
+        ['Invoice', rec.invoice_no or '-'],
+        ['P.O No', rec.po_no or '-'],
+        ['Supplier', rm.supplier.name if rm and rm.supplier else '-'],
+        ['Warehouse', rm.warehouse.name if rm and rm.warehouse else '-'],
+        ['MFG Date', rec.mfg_date.strftime('%d/%m/%Y') if rec.mfg_date else '-'],
+        ['EXP Date', rec.exp_date.strftime('%d/%m/%Y') if rec.exp_date else '-'],
+        ['Entry By', rec.entry_by or '-'],
+    ]
+    t = Table(data, colWidths=[8*cm, 10*cm])
+    t.setStyle(TableStyle([
+        ('BACKGROUND', (0,0), (-1,0), colors.HexColor('#0ea5e9')),
+        ('TEXTCOLOR', (0,0), (-1,0), colors.white),
+        ('FONTNAME', (0,0), (-1,0), 'Helvetica-Bold'),
+        ('GRID', (0,0), (-1,-1), 0.5, colors.grey),
+        ('FONTSIZE', (0,0), (-1,-1), 10),
+        ('VALIGN', (0,0), (-1,-1), 'MIDDLE'),
+    ]))
+    elems.append(t)
+    doc.build(elems)
+    buf.seek(0)
+    return send_file(buf, as_attachment=True, download_name=f'GRN_{rec.id}_{rec.batch_no or "NB"}.pdf', mimetype='application/pdf')
+
+
+@bp.route('/store-stock')
+def store_stock_view():
+    """Per-store stock breakdown"""
+    ensure_columns()
+    from sqlalchemy import func
+    # Get all stores that appear in receipts/issues
+    stores = set()
+    for rec in RawReceipt.query.with_entities(RawReceipt.store).distinct().all():
+        if rec[0]: stores.add(rec[0])
+    for iss in RawIssue.query.with_entities(RawIssue.store).distinct().all():
+        if iss[0]: stores.add(iss[0])
+    # Also check raw_materials.store
+    for mat in RawMaterial.query.with_entities(RawMaterial.store).distinct().all():
+        if mat[0]: stores.add(mat[0])
+    stores = sorted(stores)
+    # Per (material, store): received - issued
+    rows = []
+    for mat in RawMaterial.query.order_by(RawMaterial.name).all():
+        for store in stores:
+            recv = db.session.query(func.coalesce(func.sum(RawReceipt.qty),0)).filter(
+                RawReceipt.raw_material_id==mat.id, RawReceipt.store==store
+            ).scalar()
+            issued = db.session.query(func.coalesce(func.sum(RawIssue.qty),0)).filter(
+                RawIssue.raw_material_id==mat.id, RawIssue.store==store
+            ).scalar()
+            remaining = float(recv) - float(issued)
+            if remaining != 0 or store == (mat.store or ''):
+                rows.append({'name':mat.name,'sku':mat.sku,'store':store,
+                    'recv':float(recv),'issued':float(issued),'remaining':remaining,
+                    'unit':mat.unit.name if mat.unit else ''})
+    return render_template('raw_materials.html', nav='raw_materials',
+        materials=[], total_value=0, low_stock=[], batch_summary=[],
+        units=[], categories=[], suppliers=[], warehouses=[],
+        receipts=[], issues=[], users=[], user=session.get('username'),
+        store_stock_rows=rows, stores=stores)
+
+
+@bp.route('/convert-unit', methods=['POST'])
+def convert_unit():
+    """Convert qty between units"""
+    from_unit = request.form.get('from_unit')
+    to_unit = request.form.get('to_unit')
+    qty = float(request.form.get('qty') or 0)
+    if not from_unit or not to_unit or qty <= 0:
+        flash('Unit and qty required', 'error'); return redirect(url_for('raw_materials.index'))
+    fu = Unit.query.get(int(from_unit)) if from_unit.isdigit() else Unit.query.filter_by(name=from_unit).first()
+    tu = Unit.query.get(int(to_unit)) if to_unit.isdigit() else Unit.query.filter_by(name=to_unit).first()
+    if not fu or not tu:
+        flash('Unit not found', 'error'); return redirect(url_for('raw_materials.index'))
+    # Convert via base (factor=1)
+    base_qty = qty * (fu.conversion_factor or 1)
+    result = base_qty / (tu.conversion_factor or 1)
+    flash(f'{qty} {fu.name} = {result:.4f} {tu.name}', 'ok')
     return redirect(url_for('raw_materials.index'))
