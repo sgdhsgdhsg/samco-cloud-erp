@@ -31,6 +31,19 @@ def ensure_columns():
         except Exception as e:
             db.session.rollback()
             results.append(f"{tbl}.{col}:ERR[{str(e)[:40]}]")
+    # Phase 4 columns
+    for tbl, col, typ in [
+        ('raw_materials', 'bin_location', 'VARCHAR(100)'),
+        ('raw_materials', 'cost_method', 'VARCHAR(20)'),
+        ('raw_materials', 'purchase_uom_id', 'INTEGER'),
+        ('raw_materials', 'storage_uom_id', 'INTEGER'),
+        ('raw_receipts', 'cost_per_unit', 'FLOAT')
+    ]:
+        try:
+            db.session.execute(text(f"ALTER TABLE {tbl} ADD COLUMN IF NOT EXISTS {col} {typ}"))
+            db.session.commit()
+        except:
+            db.session.rollback()
     return results
 
 
@@ -153,6 +166,9 @@ def receipt():
     rm_id = request.form.get('raw_material_id')
     qty = float(request.form.get('qty') or 0)
     batch_no = request.form.get('batch_no', '').strip()
+    bin_location = request.form.get('bin_location', '').strip()
+    purchase_uom_id = request.form.get('purchase_uom_id')
+    storage_uom_id = request.form.get('storage_uom_id')
     invoice_no = request.form.get('invoice_no', '').strip()
     po_no = request.form.get('po_no', '').strip()
     if not rm_id or qty <= 0:
@@ -215,12 +231,36 @@ def issue():
         batch_no=request.form.get('batch_no', '').strip(),
         entry_by=request.form.get('entry_by', '').strip(),
         unit_symbol=request.form.get('unit_symbol', '').strip(),
+        cost_per_unit=issue_cost,
         store=request.form.get('store', '').strip(),
         mfg_date=pd(request.form.get('mfg_date')),
         exp_date=pd(request.form.get('exp_date')),
         issue_date=pd(request.form.get('transfer_date')) or datetime.utcnow(),
         created_by=session.get('user_id'))
     rm.current_qty = (rm.current_qty or 0) - qty
+
+    # Calculate cost based on cost_method
+    rm = RawMaterial.query.get(int(rm_id)) if rm_id and rm_id.isdigit() else find_rm(rm_id)
+    issue_cost = 0.0
+    if rm:
+        if rm.cost_method == 'FIFO':
+            # Get oldest receipts first
+            oldest_receipts = RawReceipt.query.filter_by(
+                raw_material_id=rm.id, batch_no=batch_no
+            ).order_by(RawReceipt.receiving_date.asc()).all()
+            remaining_qty = float(qty or 0)
+            total_cost = 0.0
+            for rec in oldest_receipts:
+                if remaining_qty <= 0:
+                    break
+                available = rec.qty - (rec.issued_qty or 0)
+                if available > 0:
+                    use_qty = min(remaining_qty, available)
+                    total_cost += use_qty * (rec.cost_per_unit or 0)
+                    remaining_qty -= use_qty
+            issue_cost = total_cost / float(qty or 1) if float(qty or 1) > 0 else 0
+        else:  # WEIGHTED_AVG
+            issue_cost = rm.unit_cost or 0
     db.session.add(i); db.session.commit()
     flash(f'Transferred: -{qty} {rm.name} → {i.store or "Production"}', 'ok')
     return redirect(url_for('raw_materials.index'))

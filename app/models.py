@@ -219,11 +219,17 @@ class RawMaterial(db.Model):
     batch_no = db.Column(db.String(50))
     entry_by = db.Column(db.String(100))
     store = db.Column(db.String(50))
+    bin_location = db.Column(db.String(100))  # Aisle-Rack-Shelf
+    cost_method = db.Column(db.String(20), default='WEIGHTED_AVG')  # FIFO or WEIGHTED_AVG
+    purchase_uom_id = db.Column(db.Integer, db.ForeignKey('units.id'))
+    storage_uom_id = db.Column(db.Integer, db.ForeignKey('units.id'))
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
-    unit = db.relationship('Unit')
+    unit = db.relationship('Unit', foreign_keys=[unit_id])
     category = db.relationship('Category')
     supplier = db.relationship('Supplier')
     warehouse = db.relationship('Warehouse')
+    purchase_uom = db.relationship('Unit', foreign_keys=[purchase_uom_id])
+    storage_uom = db.relationship('Unit', foreign_keys=[storage_uom_id])
 
 # ১৯. Raw Receipt (GRN - Goods Receipt Note)
 class RawReceipt(db.Model):
@@ -232,6 +238,7 @@ class RawReceipt(db.Model):
     raw_material_id = db.Column(db.Integer, db.ForeignKey('raw_materials.id'), nullable=False)
     qty = db.Column(db.Float, nullable=False)
     unit_cost = db.Column(db.Float, default=0.0)
+    cost_per_unit = db.Column(db.Float, default=0.0)  # For FIFO tracking
     total_cost = db.Column(db.Float, default=0.0)
     receipt_date = db.Column(db.DateTime, default=datetime.utcnow)
     supplier_id = db.Column(db.Integer, db.ForeignKey('suppliers.id'))
