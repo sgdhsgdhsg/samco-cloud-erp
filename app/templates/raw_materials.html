@@ -45,19 +45,12 @@
     <h2 style="color:#f1f5f9;margin:0 0 12px;">📋 Raw Material Master</h2>
     
     
-        <div><label style="color:#94a3b8;font-size:.75rem;">PURCHASE UOM</label>
-          <select name="purchase_uom_id" style="width:100%;padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;">
-            <option value="">Select</option>
-            {% for u in units %}<option value="{{ u.id }}">{{ u.name }}</option>{% endfor %}
-          </select>
-        </div>
-        <div><label style="color:#94a3b8;font-size:.75rem;">STORAGE UOM</label>
-          <select name="storage_uom_id" style="width:100%;padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;">
-            <option value="">Select</option>
-            {% for u in units %}<option value="{{ u.id }}">{{ u.name }}</option>{% endfor %}
-          </select>
-        </div>
-<div style="background:#1e293b;border-radius:8px;padding:10px;margin-bottom:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        
+        
+
+        <div style="margin-top:8px;"><label style="color:#94a3b8;font-size:.75rem;">BIN LOCATION (Aisle-Rack-Shelf)</label>
+          <input name="bin_location" placeholder="e.g., A3-B2-S1" style="width:100%;padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;">
+        </div><div style="background:#1e293b;border-radius:8px;padding:10px;margin-bottom:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
       <form method="get" action="{{ url_for('raw_materials.index') }}" style="display:flex;gap:6px;flex-wrap:wrap;flex:1;">
         <input name="q" value="{{ request.args.get('q','') }}" placeholder="🔍 Search name/SKU..." style="flex:2;min-width:140px;padding:6px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;">
         <select name="category" style="padding:6px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;"><option value="">All Categories</option>{% for c in categories %}<option value="{{ c.id }}" {% if request.args.get('category')==c.id|string %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select>
@@ -263,6 +256,18 @@
           <select name="store" required style="width:100%;padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;">
             <option value="">Select</option><option>Store 1</option><option>Store 2</option>
           </select></div>
+        <div style="display:flex;gap:8px;margin-top:8px;">
+          <div style="flex:1;"><label style="color:#94a3b8;font-size:.75rem;">PURCHASE UOM</label>
+            <select name="purchase_uom_id" style="width:100%;padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;">
+              <option value="">Select</option>{% for u in units %}<option value="{{ u.id }}">{{ u.name }}</option>{% endfor %}
+            </select>
+          </div>
+          <div style="flex:1;"><label style="color:#94a3b8;font-size:.75rem;">STORAGE UOM</label>
+            <select name="storage_uom_id" style="width:100%;padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;">
+              <option value="">Select</option>{% for u in units %}<option value="{{ u.id }}">{{ u.name }}</option>{% endfor %}
+            </select>
+          </div>
+        </div>
         <div><label style="color:#94a3b8;font-size:.75rem;">BIN LOCATION (Aisle-Rack-Shelf)</label>
           <input name="bin_location" placeholder="e.g., A3-B2-S1" style="width:100%;padding:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;">
         </div>
