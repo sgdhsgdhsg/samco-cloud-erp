@@ -489,3 +489,27 @@ def export_transfers():
 
 
 
+
+
+@bp.route('/cleanup-test-data')
+def cleanup_test_data():
+    from datetime import datetime
+    deleted_r = 0
+    deleted_i = 0
+    # Delete test receipts: entry_by='admin' AND date >= 24/12/2026
+    test_receipts = RawReceipt.query.filter(
+        RawReceipt.entry_by == 'admin',
+        RawReceipt.receiving_date >= datetime(2026, 12, 24)
+    ).all()
+    for rec in test_receipts:
+        db.session.delete(rec)
+        deleted_r += 1
+    # Delete test issues: entry_by='test' OR batch contains TEST
+    test_issues = RawIssue.query.filter(
+        (RawIssue.entry_by == 'test') | (RawIssue.batch_no.like('%TEST%'))
+    ).all()
+    for iss in test_issues:
+        db.session.delete(iss)
+        deleted_i += 1
+    db.session.commit()
+    return {'status':'done','receipts_deleted':deleted_r,'issues_deleted':deleted_i}
