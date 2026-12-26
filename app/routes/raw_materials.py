@@ -594,16 +594,21 @@ def return_production():
 @bp.route('/receipt/<int:rid>/print')
 def print_receipt(rid):
     """Generate PDF for a receipt"""
-    from reportlab.lib.pagesizes import A4
-    from reportlab.lib import colors
-    from reportlab.lib.units import cm
-    from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer
-    from reportlab.lib.styles import getSampleStyleSheet
-    from io import BytesIO
-    from flask import send_file
+    try:
+        from reportlab.lib.pagesizes import A4
+        from reportlab.lib import colors
+        from reportlab.lib.units import cm
+        from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer
+        from reportlab.lib.styles import getSampleStyleSheet
+        from io import BytesIO
+        from flask import send_file
+    except ImportError:
+        flash('reportlab not installed', 'error')
+        return redirect(url_for('raw_materials.index'))
     rec = RawReceipt.query.get(rid)
     if not rec:
-        flash('Receipt not found', 'error'); return redirect(url_for('raw_materials.index'))
+        flash('Receipt not found', 'error')
+        return redirect(url_for('raw_materials.index'))
     rm = rec.raw_material
     buf = BytesIO()
     doc = SimpleDocTemplate(buf, pagesize=A4, topMargin=1*cm, bottomMargin=1*cm)
@@ -644,43 +649,38 @@ def print_receipt(rid):
     buf.seek(0)
     return send_file(buf, as_attachment=True, download_name=f'GRN_{rec.id}_{rec.batch_no or "NB"}.pdf', mimetype='application/pdf')
 
-
 @bp.route('/store-stock')
 def store_stock_view():
     """Per-store stock breakdown"""
     ensure_columns()
     from sqlalchemy import func
-    # Get all stores that appear in receipts/issues
+    from flask import render_template
+    # Get stores from RawIssue and RawMaterial only (RawReceipt has no store column)
     stores = set()
-    for rec in RawReceipt.query.with_entities(RawReceipt.store).distinct().all():
-        if rec[0]: stores.add(rec[0])
     for iss in RawIssue.query.with_entities(RawIssue.store).distinct().all():
         if iss[0]: stores.add(iss[0])
-    # Also check raw_materials.store
     for mat in RawMaterial.query.with_entities(RawMaterial.store).distinct().all():
         if mat[0]: stores.add(mat[0])
     stores = sorted(stores)
-    # Per (material, store): received - issued
     rows = []
     for mat in RawMaterial.query.order_by(RawMaterial.name).all():
         for store in stores:
-            recv = db.session.query(func.coalesce(func.sum(RawReceipt.qty),0)).filter(
-                RawReceipt.raw_material_id==mat.id, RawReceipt.store==store
-            ).scalar()
             issued = db.session.query(func.coalesce(func.sum(RawIssue.qty),0)).filter(
                 RawIssue.raw_material_id==mat.id, RawIssue.store==store
             ).scalar()
-            remaining = float(recv) - float(issued)
-            if remaining != 0 or store == (mat.store or ''):
-                rows.append({'name':mat.name,'sku':mat.sku,'store':store,
-                    'recv':float(recv),'issued':float(issued),'remaining':remaining,
-                    'unit':mat.unit.name if mat.unit else ''})
+            total_recv = db.session.query(func.coalesce(func.sum(RawReceipt.qty),0)).filter(
+                RawReceipt.raw_material_id==mat.id
+            ).scalar()
+            remaining = float(total_recv) - float(issued)
+            rows.append({'name':mat.name,'sku':mat.sku,'store':store,
+                'recv':float(total_recv),'issued':float(issued),'remaining':remaining,
+                'unit':mat.unit.name if mat.unit else ''})
     return render_template('raw_materials.html', nav='raw_materials',
         materials=[], total_value=0, low_stock=[], batch_summary=[],
-        units=[], categories=[], suppliers=[], warehouses=[],
-        receipts=[], issues=[], users=[], user=session.get('username'),
+        units=Unit.query.all(), categories=Category.query.all(),
+        suppliers=Supplier.query.all(), warehouses=Warehouse.query.all(),
+        receipts=[], issues=[], users=User.query.all(), user=session.get('username'),
         store_stock_rows=rows, stores=stores)
-
 
 @bp.route('/convert-unit', methods=['POST'])
 def convert_unit():
@@ -699,3 +699,13 @@ def convert_unit():
     result = base_qty / (tu.conversion_factor or 1)
     flash(f'{qty} {fu.name} = {result:.4f} {tu.name}', 'ok')
     return redirect(url_for('raw_materials.index'))
+
+
+@bp.route('/auto-po-suggest')
+def auto_po_suggest():
+    ensure_columns()
+    mats = RawMaterial.query.filter(RawMaterial.current_qty <= RawMaterial.reorder_level).all()
+    sug = [{'name':m.name,'sku':m.sku,'current':m.current_qty,'reorder':m.reorder_level,
+            'suggest':max(m.reorder_level*2-(m.current_qty or 0),0),
+            'supplier':m.supplier.name if m.supplier else '-'} for m in mats]
+    return {'low_stock_count':len(mats),'suggestions':sug}

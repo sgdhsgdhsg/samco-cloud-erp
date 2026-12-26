@@ -1,4 +1,6 @@
 {% extends "base.html" %}
+
+    <!-- END PHASE 2 SECTIONS -->
 {% block crumb %}Raw Materials{% endblock %}
 {% block content %}
 <div style="padding:20px;">
@@ -191,7 +193,7 @@
     <table style="width:100%;border-collapse:collapse;font-size:.8rem;">
       <tr style="color:#94a3b8;border-bottom:1px solid #334155;">
         <th style="padding:6px;text-align:left;">Material</th><th style="padding:6px;text-align:right;">Qty</th><th style="padding:6px;">Invoice</th>
-        <th style="padding:6px;">Batch</th><th style="padding:6px;">MFG</th><th style="padding:6px;">EXP</th><th style="padding:6px;">Supplier</th><th style="padding:6px;">P.O NO</th><th style="padding:6px;">Received</th><th style="padding:6px;">By</th>
+        <th style="padding:6px;">Batch</th><th style="padding:6px;">MFG</th><th style="padding:6px;">EXP</th><th style="padding:6px;">Supplier</th><th style="padding:6px;">P.O NO</th><th style="padding:6px;">Received</th><th style="padding:6px;">By</th><th style="padding:6px;">Print</th>
       </tr>
       {% for r in receipts %}
       <tr style="border-bottom:1px solid #334155;">
@@ -204,7 +206,7 @@
         <td style="padding:6px;color:#94a3b8;">{{ r.supplier.name if r.supplier else '-' }}</td>
         <td style="padding:6px;color:#6366f1;font-family:monospace;">{{ r.po_no or '-' }}</td>
         <td style="padding:6px;color:#94a3b8;">{{ r.receiving_date.strftime('%d/%m/%y') if r.receiving_date else '-' }}</td>
-        <td style="padding:6px;color:#6366f1;">{{ r.entry_by or '-' }}</td>
+        <td style="padding:6px;color:#6366f1;">{{ r.entry_by or '-' }}</td><td style="padding:6px;"><a href="{{ url_for('raw_materials.print_receipt', rid=r.id) }}" target="_blank" style="color:#0ea5e9;">🖨️</a></td>
       </tr>
       {% else %}<tr><td colspan="10" style="padding:12px;color:#64748b;text-align:center;">No receipts yet.</td></tr>{% endfor %}
     </table>
@@ -386,6 +388,43 @@ document.getElementById('transfer-form').addEventListener('submit',function(e){
   if(!confirm('TRANSFER FORM → '+store.toUpperCase()+' ?'))e.preventDefault();
 });
 </script>
+
+    <!-- PHASE 2 SECTIONS -->
+    <div style="background:#1e293b;border-radius:8px;padding:12px;margin:12px 0;">
+      <h3 style="margin:0 0 8px;color:#f59e0b;">🤖 Auto PO Suggestion</h3>
+      <a href="{{ url_for('raw_materials.auto_po_suggest') }}" style="padding:8px 16px;background:#f59e0b;color:#fff;border-radius:6px;text-decoration:none;">Check Low Stock</a>
+    </div>
+    
+    <div style="background:#1e293b;border-radius:8px;padding:12px;margin:12px 0;">
+      <h3 style="margin:0 0 8px;color:#0ea5e9;">🔄 Unit Converter</h3>
+      <form method="post" action="{{ url_for('raw_materials.convert_unit') }}" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <input name="qty" type="number" step="0.01" placeholder="Qty" required style="padding:6px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;width:100px;">
+        <select name="from_unit" required style="padding:6px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;"><option value="">From</option>{% for u in units %}<option value="{{ u.id }}">{{ u.name }}</option>{% endfor %}</select>
+        <span style="color:#f1f5f9;">=</span>
+        <select name="to_unit" required style="padding:6px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#f1f5f9;"><option value="">To</option>{% for u in units %}<option value="{{ u.id }}">{{ u.name }}</option>{% endfor %}</select>
+        <button type="submit" style="padding:6px 12px;background:#8b5cf6;color:#fff;border:none;border-radius:6px;cursor:pointer;">Convert</button>
+      </form>
+    </div>
+    
+    {% if store_stock_rows is defined %}
+    <div style="background:#1e293b;border-radius:8px;padding:12px;margin:12px 0;">
+      <h3 style="margin:0 0 8px;color:#10b981;">📦 Per-Store Stock</h3>
+      <table style="width:100%;border-collapse:collapse;font-size:.85rem;">
+        <tr style="color:#94a3b8;border-bottom:1px solid #334155;">
+          <th style="padding:6px;">Material</th><th style="padding:6px;">Store</th><th style="padding:6px;">Received</th><th style="padding:6px;">Issued</th><th style="padding:6px;">Remaining</th>
+        </tr>
+        {% for row in store_stock_rows %}
+        <tr style="border-bottom:1px solid #334155;">
+          <td style="padding:6px;color:#f1f5f9;">{{ row.name }}</td>
+          <td style="padding:6px;color:#94a3b8;">{{ row.store }}</td>
+          <td style="padding:6px;color:#10b981;">+{{ "%.2f"|format(row.recv) }}</td>
+          <td style="padding:6px;color:#ef4444;">-{{ "%.2f"|format(row.issued) }}</td>
+          <td style="padding:6px;color:#f1f5f9;font-weight:600;">{{ "%.2f"|format(row.remaining) }}</td>
+        </tr>
+        {% endfor %}
+      </table>
+    </div>
+    {% endif %}
 {% endblock %}
 
 
@@ -415,8 +454,7 @@ document.getElementById('transfer-form').addEventListener('submit',function(e){
 
     
 
-    {% if store_stock_rows is defined %}
-    
-    {% endif %}
+
 
     
+
