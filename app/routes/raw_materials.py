@@ -491,28 +491,3 @@ def export_transfers():
 
 
 
-@bp.route('/cleanup-test-data')
-def cleanup_test_data():
-    from datetime import datetime
-    deleted_r = 0
-    deleted_i = 0
-    # Safe: শুধু test receipts (invoice_no খালি + supplier খালি + admin + 24/12)
-    test_receipts = RawReceipt.query.filter(
-        RawReceipt.entry_by == 'admin',
-        RawReceipt.receiving_date >= datetime(2026, 12, 24),
-        (RawReceipt.invoice_no.is_(None)) | (RawReceipt.invoice_no == '')
-    ).all()
-    for rec in test_receipts:
-        rm = RawMaterial.query.get(rec.raw_material_id)
-        print(f'DELETE RECEIPT: {rm.name if rm else "?"} +{rec.qty} batch={rec.batch_no}')
-        db.session.delete(rec)
-        deleted_r += 1
-    # Safe: test issues (entry_by='test' অথবা batch-এ TEST)
-    test_issues = RawIssue.query.filter(
-        (RawIssue.entry_by == 'test') | (RawIssue.batch_no.like('%TEST%'))
-    ).all()
-    for iss in test_issues:
-        db.session.delete(iss)
-        deleted_i += 1
-    db.session.commit()
-    return {'status':'done','receipts_deleted':deleted_r,'issues_deleted':deleted_i}
